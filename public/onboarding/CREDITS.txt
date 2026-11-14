@@ -1,0 +1,6 @@
+Onboarding photographs — Unsplash License (free to use, no permission needed).
+https://unsplash.com/license
+
+report.jpg    https://unsplash.com/photos/1779179015285-120aaa822b1b
+severity.jpg  https://unsplash.com/photos/1759401654832-ab2e73a14336
+fixed.jpg     https://unsplash.com/photos/1774274951965-3828c5cea7c9

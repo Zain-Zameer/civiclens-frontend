@@ -1,0 +1,85 @@
+/* ===========================================================================
+   CivicLens design tokens — "street signage, made friendly"
+   Warm paper, ink text, one civic green, road-marking yellow as the signature.
+   Light is the default. Dark is a warm charcoal option, never navy.
+   =========================================================================== */
+
+:root {
+  /* surfaces */
+  --bg: 247 245 240; /* #F7F5F0 warm paper */
+  --surface: 255 255 255; /* #FFFFFF */
+  --fill: 239 236 229; /* #EFECE5 subtle fill */
+
+  /* text */
+  --text: 27 26 23; /* #1B1A17 ink */
+  --text-2: 92 90 84; /* #5C5A54 */
+  --text-muted: 138 135 127; /* #8A877F */
+  --on-primary: 255 255 255;
+
+  /* lines */
+  --border: 226 222 213; /* #E2DED5 hairline */
+  --border-strong: 201 196 184; /* #C9C4B8 input border */
+
+  /* civic green */
+  --primary: 31 111 74; /* #1F6F4A */
+  --primary-hover: 24 90 60; /* #185A3C */
+  --primary-tint: 230 242 236; /* #E6F2EC */
+
+  /* road-marking yellow — highlights only */
+  --yellow: 242 194 48; /* #F2C230 */
+
+  /* severity 1..5 — always paired with a word */
+  --sev-1: 60 141 90; /* #3C8D5A */
+  --sev-2: 141 170 59; /* #8DAA3B */
+  --sev-3: 224 162 27; /* #E0A21B */
+  --sev-4: 224 106 27; /* #E06A1B */
+  --sev-5: 200 50 43; /* #C8322B */
+
+  --danger: 200 50 43;
+  --danger-tint: 251 237 236;
+  --success: 31 111 74;
+
+  --shadow-card: 0 1px 2px rgba(27, 26, 23, 0.06);
+  --shadow-raised: 0 6px 18px -8px rgba(27, 26, 23, 0.26);
+}
+
+.dark {
+  --bg: 28 27 25; /* #1C1B19 warm charcoal */
+  --surface: 37 35 32; /* #252320 */
+  --fill: 46 43 39; /* #2E2B27 */
+
+  --text: 244 241 234;
+  --text-2: 188 183 172;
+  --text-muted: 143 138 128;
+  --on-primary: 255 255 255;
+
+  --border: 56 52 46;
+  --border-strong: 74 69 61;
+
+  --primary: 79 168 122; /* lifted so it passes AA on charcoal */
+  --primary-hover: 95 186 137;
+  --primary-tint: 30 58 44;
+
+  --yellow: 242 194 48;
+
+  --sev-1: 92 176 122;
+  --sev-2: 168 196 90;
+  --sev-3: 237 187 70;
+  --sev-4: 240 139 69;
+  --sev-5: 226 90 82;
+
+  --danger: 226 90 82;
+  --danger-tint: 56 32 30;
+  --success: 79 168 122;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-raised: 0 8px 22px -10px rgba(0, 0, 0, 0.6);
+}
+
+/* "Larger text" in Profile scales the whole rem-based type scale */
+html {
+  font-size: 100%;
+}
+html[data-text-size='large'] {
+  font-size: 115%;
+}
