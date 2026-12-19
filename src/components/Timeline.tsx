@@ -1,7 +1,7 @@
 import { Check } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 
-import { STATUS_META, TIMELINE, cn, ease, stamp } from '../lib/ui'
+import { STATUS_META, TIMELINE, cn, dur, ease, stagger, stamp } from '../lib/ui'
 import type { Status, StatusEvent } from '../lib/types'
 
 const FAILED_PREFIX = /^AI verification failed\s*[—-]\s*/
@@ -35,7 +35,7 @@ export function StatusTimeline({
     (s === 'submitted' ? ({ created_at: createdAt } as Partial<StatusEvent>) : undefined)
 
   return (
-    <ol>
+    <ol aria-label="Where this report has got to">
       {TIMELINE.map((step, i) => {
         const done = i < current || (i === current && status === 'resolved')
         const active = i === current && status !== 'resolved'
@@ -47,36 +47,33 @@ export function StatusTimeline({
         return (
           <li key={step} className="relative flex gap-3.5 pb-5 last:pb-0">
             {!last && (
-              <span className="absolute left-[11px] top-7 h-[calc(100%-1.25rem)] w-[2px] bg-line">
+              <span className="absolute left-3 top-7 bottom-0 -ml-px w-0.5 bg-line" aria-hidden>
                 <motion.span
                   initial={{ scaleY: 0 }}
                   animate={{ scaleY: i < current ? 1 : 0 }}
-                  transition={{ delay: 0.08 + i * 0.07, duration: 0.3, ease }}
-                  className="block h-full w-full origin-top bg-primary"
+                  transition={{ delay: 0.06 + i * stagger, duration: dur.slow, ease }}
+                  className="block size-full origin-top bg-primary"
                 />
               </span>
             )}
 
-            <motion.span
-              initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.04 + i * 0.06, duration: 0.24, ease }}
+            <span
               className={cn(
-                'relative z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2',
-                reached ? 'border-primary bg-primary text-white' : 'border-line bg-surface',
-                active && 'animate-pulsedot',
+                'relative z-raised mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2',
+                reached ? 'border-primary bg-primary text-on-primary' : 'border-line2 bg-surface',
               )}
               aria-hidden
             >
               {done && <Check size={13} weight="bold" />}
-              {active && <span className="h-2 w-2 rounded-full bg-white" />}
-            </motion.span>
+              {active && <span className="size-2 rounded-full bg-on-primary" />}
+            </span>
 
             <div className="min-w-0 flex-1">
-              <p className={cn('text-body font-semibold', reached ? 'text-ink' : 'text-muted')}>
+              <p className={cn('text-body font-semibold', reached ? 'text-ink' : 'text-ink2')}>
+                <span className="sr-only">{done ? 'Done: ' : active ? 'Current step: ' : 'Not yet: '}</span>
                 {meta.label}
                 {reached && event?.created_at && (
-                  <span className="num font-normal text-ink2"> — {stamp(event.created_at)}</span>
+                  <span className="num font-normal text-ink2"> · {stamp(event.created_at)}</span>
                 )}
               </p>
               <p className={cn('mt-0.5 text-small', reached ? 'text-ink2' : 'text-muted')}>
@@ -85,9 +82,9 @@ export function StatusTimeline({
               {reached && event?.image_url && (
                 <img
                   src={event.image_url}
-                  alt=""
+                  alt={`Photo attached to “${meta.label}”`}
                   loading="lazy"
-                  className="mt-2.5 h-24 w-32 rounded-input border border-line object-cover"
+                  className="mt-2.5 aspect-photo w-32 rounded-input border border-line object-cover"
                 />
               )}
             </div>
@@ -99,7 +96,7 @@ export function StatusTimeline({
         checks.map((e) => (
           <li key={e.id} className="mt-1 rounded-input border border-line bg-fill p-3.5 text-small text-ink2">
             <span className="font-semibold text-ink">Fix photo not accepted</span>
-            <span className="num"> — {stamp(e.created_at)}</span>
+            <span className="num"> · {stamp(e.created_at)}</span>
             <span className="mt-0.5 block">{e.note?.replace(FAILED_PREFIX, '').trim()}</span>
           </li>
         ))}

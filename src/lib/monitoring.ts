@@ -361,7 +361,7 @@ export const SEVERITY_META: Record<
     varName: '--sev-3',
   },
   severe: {
-    label: 'Serious',
+    label: 'Severe',
     blurb: 'Getting bad quickly — this one needs fixing soon.',
     varName: '--sev-4',
   },

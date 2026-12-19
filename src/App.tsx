@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 
-import { PhoneFrame, Wordmark } from './components/shell'
-import { TabBar } from './components/TabBar'
+import { PhoneFrame, RouteFocus, Wordmark } from './components/shell'
+import { OfficialTabBar, TabBar } from './components/TabBar'
 import { useAuth } from './lib/store'
 import type { Role } from './lib/types'
+import { dur, ease } from './lib/ui'
+import { useHasUnread } from './lib/updates'
 import { Login } from './screens/Login'
 import { Onboarding } from './screens/Onboarding'
 import { Signup } from './screens/Signup'
@@ -24,17 +26,14 @@ import { OfficialDashboard } from './screens/official/OfficialDashboard'
 
 function Splash() {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+    <div role="status" className="flex flex-1 flex-col items-center justify-center gap-5">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: dur.base }}>
         <Wordmark className="scale-125" />
       </motion.div>
-      <div className="h-1 w-24 overflow-hidden rounded-full bg-line">
-        <motion.div
-          animate={{ x: ['-100%', '160%'] }}
-          transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
-          className="h-full w-1/2 rounded-full bg-primary"
-        />
+      <div className="h-1 w-24 overflow-hidden rounded-full bg-line" aria-hidden>
+        <div className="h-full w-full animate-shimmer bg-[length:200%_100%] bg-[linear-gradient(90deg,transparent,rgb(var(--primary)),transparent)] motion-reduce:bg-primary" />
       </div>
+      <span className="sr-only">Loading CivicLens…</span>
     </div>
   )
 }
@@ -66,32 +65,58 @@ function GuestOnly({ children }: { children: React.ReactNode }) {
 
 /* --------------------------------------------------------------- layout */
 
-function CitizenShell({ children }: { children: React.ReactNode }) {
+/** The citizen tab screens share one layout route, so the tab bar stays
+ *  mounted (and its active pill can glide) while the content cross-fades. */
+function CitizenTabs() {
+  const { pathname } = useLocation()
+  const unread = useHasUnread()
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="flex min-h-0 flex-1 flex-col"
-      >
-        {children}
-      </motion.div>
-      <TabBar />
-    </div>
+    <RequireRole role="citizen">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: dur.fast } }}
+            transition={{ duration: dur.base, ease }}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <Outlet />
+          </motion.div>
+        </AnimatePresence>
+        <TabBar reportsBadge={unread} />
+      </div>
+    </RequireRole>
   )
 }
+
+/** The official queue, with the officials' tab bar (Queue, Live watch, Account). */
+function OfficialTabs() {
+  return (
+    <RequireRole role="official">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <Outlet />
+        <OfficialTabBar />
+      </div>
+    </RequireRole>
+  )
+}
+
+const CITIZEN_TABS = ['/app', '/app/nearby', '/app/reports', '/app/profile']
 
 /* ------------------------------------------------------------------ app */
 
 export default function App() {
   const location = useLocation()
+  // tab screens share one key, so switching tabs does not remount the tab bar
+  const routeKey = CITIZEN_TABS.includes(location.pathname) ? 'citizen-tabs' : location.pathname
 
   return (
     <PhoneFrame>
+      <RouteFocus />
       <AnimatePresence mode="wait" initial={false}>
-        <Routes location={location} key={location.pathname}>
+        <Routes location={location} key={routeKey}>
           <Route path="/" element={<Landing />} />
 
           <Route
@@ -121,46 +146,12 @@ export default function App() {
           />
 
           {/* ------------------------------------------------- citizen */}
-          <Route
-            path="/app"
-            element={
-              <RequireRole role="citizen">
-                <CitizenShell>
-                  <Home />
-                </CitizenShell>
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/app/nearby"
-            element={
-              <RequireRole role="citizen">
-                <CitizenShell>
-                  <Nearby />
-                </CitizenShell>
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/app/reports"
-            element={
-              <RequireRole role="citizen">
-                <CitizenShell>
-                  <MyReports />
-                </CitizenShell>
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/app/profile"
-            element={
-              <RequireRole role="citizen">
-                <CitizenShell>
-                  <Profile />
-                </CitizenShell>
-              </RequireRole>
-            }
-          />
+          <Route element={<CitizenTabs />}>
+            <Route path="/app" element={<Home />} />
+            <Route path="/app/nearby" element={<Nearby />} />
+            <Route path="/app/reports" element={<MyReports />} />
+            <Route path="/app/profile" element={<Profile />} />
+          </Route>
           <Route
             path="/app/report"
             element={
@@ -199,14 +190,9 @@ export default function App() {
           />
 
           {/* ------------------------------------------------ official */}
-          <Route
-            path="/official"
-            element={
-              <RequireRole role="official">
-                <OfficialDashboard />
-              </RequireRole>
-            }
-          />
+          <Route element={<OfficialTabs />}>
+            <Route path="/official" element={<OfficialDashboard />} />
+          </Route>
           <Route
             path="/official/complaint/:id"
             element={

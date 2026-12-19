@@ -140,7 +140,7 @@ export function OfficialDashboard() {
         <StatCard
           label="Urgent"
           value={stats.urgent}
-          tone={stats.urgent ? 'rgb(var(--sev-5))' : undefined}
+          emphasis={stats.urgent > 0}
         />
       </div>
 

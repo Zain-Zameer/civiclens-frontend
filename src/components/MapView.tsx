@@ -18,26 +18,37 @@ const ATTRIBUTION =
 
 /* -------------------------------------------------------------- markers */
 
+/* Pins are styled by .map-pin classes in index.css, from tokens. Severity is
+   a number on the pin (not colour alone); fixed reports carry a check. Leaflet
+   needs pixel geometry for anchoring, so sizes here mirror the CSS. */
+const CHECK_SVG =
+  '<svg viewBox="0 0 256 256" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M229.66 77.66l-128 128a8 8 0 0 1-11.32 0l-56-56a8 8 0 0 1 11.32-11.32L96 188.69 218.34 66.34a8 8 0 0 1 11.32 11.32Z"/></svg>'
+
+function pinTitle(c: Complaint) {
+  const s = sev(c.final_severity)
+  return c.status === 'resolved' ? `${c.title}, fixed` : `${c.title}, how serious ${s.level} of 5, ${s.label}`
+}
+
 function dot(complaint: Complaint) {
-  const color = complaint.status === 'resolved' ? 'rgb(var(--primary))' : sev(complaint.final_severity).color
-  const size = complaint.final_severity >= 4 ? 26 : 22
+  const fixed = complaint.status === 'resolved'
+  const level = sev(complaint.final_severity).level
+  const size = level >= 4 ? 30 : 26
   return L.divIcon({
     className: '',
-    html: `<span style="display:block;width:${size}px;height:${size}px;border-radius:50%;
-      background:${color};border:3px solid #fff;box-shadow:0 1px 4px rgba(27,26,23,.35)"></span>`,
+    html: fixed
+      ? `<span class="map-pin map-pin--fixed" style="width:${size}px;height:${size}px">${CHECK_SVG}</span>`
+      : `<span class="map-pin map-pin--sev${level}" style="width:${size}px;height:${size}px">${level}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   })
 }
 
 function clusterDot(count: number, worst: number) {
-  const color = sev(worst).color
+  const level = sev(worst).level
   const size = count > 20 ? 44 : count > 8 ? 40 : 36
   return L.divIcon({
     className: '',
-    html: `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:50%;
-      background:${color};border:3px solid #fff;box-shadow:0 1px 6px rgba(27,26,23,.35);
-      color:#fff;font:600 ${count > 99 ? 12 : 14}px/1 Inter,system-ui;font-variant-numeric:tabular-nums">${count}</span>`,
+    html: `<span class="map-pin map-pin--cluster map-pin--sev${level}" style="width:${size}px;height:${size}px">${count}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   })
@@ -46,12 +57,7 @@ function clusterDot(count: number, worst: number) {
 function pickerPin() {
   return L.divIcon({
     className: '',
-    html: `<span style="display:block;position:relative;width:34px;height:42px">
-      <span style="position:absolute;top:0;left:0;width:34px;height:34px;border-radius:50% 50% 50% 4px;
-        transform:rotate(45deg);background:rgb(var(--primary));border:3px solid #fff;
-        box-shadow:0 2px 8px rgba(27,26,23,.4)"></span>
-      <span style="position:absolute;top:11px;left:11px;width:12px;height:12px;border-radius:50%;background:#fff"></span>
-    </span>`,
+    html: '<span class="map-picker"><span class="map-picker__head"></span><span class="map-picker__eye"></span></span>',
     iconSize: [34, 42],
     iconAnchor: [17, 38],
   })
@@ -137,7 +143,7 @@ function ComplaintLayer({
             position={[cluster.items[0].lat, cluster.items[0].lng]}
             icon={dot(cluster.items[0])}
             keyboard
-            title={cluster.items[0].title}
+            title={pinTitle(cluster.items[0])}
             eventHandlers={{
               click: () => {
                 haptic(8)
@@ -262,7 +268,7 @@ export function MiniMap({
   severity: number
   className?: string
 }) {
-  const color = sev(severity).color
+  const level = sev(severity).level
   return (
     <MapContainer
       center={[lat, lng]}
@@ -283,9 +289,9 @@ export function MiniMap({
         position={[lat, lng]}
         icon={L.divIcon({
           className: '',
-          html: `<span style="display:block;width:20px;height:20px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 1px 4px rgba(27,26,23,.35)"></span>`,
-          iconSize: [20, 20],
-          iconAnchor: [10, 10],
+          html: `<span class="map-pin map-pin--sev${level}" style="width:26px;height:26px">${level}</span>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
         })}
       />
     </MapContainer>

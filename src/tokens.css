@@ -1,79 +1,159 @@
 /* ===========================================================================
-   CivicLens design tokens — "street signage, made friendly"
-   Warm paper, ink text, one civic green, road-marking yellow as the signature.
-   Light is the default. Dark is a warm charcoal option, never navy.
+   CivicLens design tokens. The ONLY place a colour, shadow, radius or
+   duration is written down. Components reach these through tailwind.config.js.
+   See DESIGN.md for the reasoning behind every value.
+
+   Colours are RGB triplets so Tailwind can add opacity: rgb(var(--x) / 0.5).
+   Every text pair passes WCAG AA (4.5:1) in both themes; checked by hand with
+   a contrast script, ratios noted next to the values that used to fail.
    =========================================================================== */
 
 :root {
-  /* surfaces */
+  /* ---------------------------------------------------------- surfaces */
   --bg: 247 245 240; /* #F7F5F0 warm paper */
-  --surface: 255 255 255; /* #FFFFFF */
-  --fill: 239 236 229; /* #EFECE5 subtle fill */
+  --surface: 255 255 255; /* #FFFFFF cards, sheets */
+  --fill: 239 236 229; /* #EFECE5 wells, chips, skeletons */
 
-  /* text */
+  /* -------------------------------------------------------------- text */
   --text: 27 26 23; /* #1B1A17 ink */
-  --text-2: 92 90 84; /* #5C5A54 */
-  --text-muted: 138 135 127; /* #8A877F */
-  --on-primary: 255 255 255;
+  --text-2: 87 84 78; /* #57544E  6.4:1 on fill */
+  --text-muted: 107 103 95; /* #6B675F  4.8:1 on fill (was 3.0) */
 
-  /* lines */
-  --border: 226 222 213; /* #E2DED5 hairline */
-  --border-strong: 201 196 184; /* #C9C4B8 input border */
+  /* ------------------------------------------------------------- lines */
+  --border: 226 222 213; /* #E2DED5 decorative hairline */
+  --border-strong: 142 137 126; /* #8E897E  3.5:1, inputs + controls (WCAG 1.4.11) */
 
-  /* civic green */
+  /* ------------------------------------------------------ civic green */
   --primary: 31 111 74; /* #1F6F4A */
   --primary-hover: 24 90 60; /* #185A3C */
   --primary-tint: 230 242 236; /* #E6F2EC */
+  --on-primary: 255 255 255; /* 6.1:1 */
 
-  /* road-marking yellow — highlights only */
-  --yellow: 242 194 48; /* #F2C230 */
+  /* ----------------------------------- road-marking yellow, highlight */
+  --yellow: 242 194 48; /* #F2C230, always behind ink */
+  --on-yellow: 27 26 23;
 
-  /* severity 1..5 — always paired with a word */
-  --sev-1: 60 141 90; /* #3C8D5A */
-  --sev-2: 141 170 59; /* #8DAA3B */
-  --sev-3: 224 162 27; /* #E0A21B */
-  --sev-4: 224 106 27; /* #E06A1B */
-  --sev-5: 200 50 43; /* #C8322B */
-
-  --danger: 200 50 43;
-  --danger-tint: 251 237 236;
+  /* ------------------------------------------------------------ status */
+  --danger: 179 38 30; /* #B3261E */
+  --danger-tint: 251 228 226; /* #FBE4E2 */
+  --on-danger: 255 255 255;
   --success: 31 111 74;
+  --success-tint: 230 242 236;
 
-  --shadow-card: 0 1px 2px rgba(27, 26, 23, 0.06);
-  --shadow-raised: 0 6px 18px -8px rgba(27, 26, 23, 0.26);
+  /* ------------------------------------------- damage severity (4 words)
+     solid = icons, meter bars, pins (>= 3:1 on surface)
+     tint  = badge background, ink = badge text (>= 6.4:1 on tint)       */
+  --dmg-minor: 94 127 31; /* #5E7F1F */
+  --dmg-minor-tint: 238 243 225;
+  --dmg-minor-ink: 63 90 16;
+  --dmg-medium: 168 107 0; /* #A86B00 */
+  --dmg-medium-tint: 251 240 217;
+  --dmg-medium-ink: 122 77 0;
+  --dmg-severe: 194 72 15; /* #C2480F */
+  --dmg-severe-tint: 253 233 222;
+  --dmg-severe-ink: 148 54 10;
+  --dmg-dangerous: 179 32 26; /* #B3201A, solid badge with on-danger */
+  --dmg-dangerous-tint: 251 228 226;
+  --dmg-dangerous-ink: 142 23 18;
+
+  /* -------------------------------- complaint severity 1..5 (old scale)
+     sev-2..5 alias the damage solids, as the monitoring contract maps them */
+  --sev-1: 47 125 79; /* #2F7D4F */
+  --sev-1-tint: 230 242 236;
+  --sev-1-ink: 31 92 57;
+  --sev-2: var(--dmg-minor);
+  --sev-2-tint: var(--dmg-minor-tint);
+  --sev-2-ink: var(--dmg-minor-ink);
+  --sev-3: var(--dmg-medium);
+  --sev-3-tint: var(--dmg-medium-tint);
+  --sev-3-ink: var(--dmg-medium-ink);
+  --sev-4: var(--dmg-severe);
+  --sev-4-tint: var(--dmg-severe-tint);
+  --sev-4-ink: var(--dmg-severe-ink);
+  --sev-5: var(--dmg-dangerous);
+  --sev-5-tint: var(--dmg-dangerous-tint);
+  --sev-5-ink: var(--dmg-dangerous-ink);
+
+  /* --------------------------- media: camera console + photo overlays
+     theme-independent, because a camera feed is always dark              */
+  --media: 20 19 15; /* #14130F */
+  --on-media: 255 255 255;
+
+  /* -------------------------------------------------------- overlays */
+  --scrim: 27 26 23 / 0.45;
+
+  /* ----------------------------------------------------------- depth */
+  --shadow-card: 0 1px 2px rgb(27 26 23 / 0.06);
+  --shadow-raised: 0 6px 18px -8px rgb(27 26 23 / 0.28);
+  --shadow-overlay: 0 -8px 32px -12px rgb(27 26 23 / 0.3);
+
+  /* ---------------------------------------------------------- motion */
+  --dur-instant: 100ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ------------------------------------------------------- dimensions */
+  --space-screen: 1.25rem; /* 20px */
+  --tap: 44px;
+  --control: 52px;
+  --control-sm: 44px;
+  --thumb: 72px;
+  --tabbar: 64px;
+  --focus-width: 2px;
 }
 
 .dark {
-  --bg: 28 27 25; /* #1C1B19 warm charcoal */
+  --bg: 28 27 25; /* #1C1B19 warm charcoal, never navy */
   --surface: 37 35 32; /* #252320 */
   --fill: 46 43 39; /* #2E2B27 */
 
   --text: 244 241 234;
   --text-2: 188 183 172;
-  --text-muted: 143 138 128;
-  --on-primary: 255 255 255;
+  --text-muted: 162 157 146; /* #A29D92  5.2:1 on fill (was 4.1) */
 
   --border: 56 52 46;
-  --border-strong: 74 69 61;
+  --border-strong: 122 116 105; /* #7A7469  3.4:1 */
 
-  --primary: 79 168 122; /* lifted so it passes AA on charcoal */
-  --primary-hover: 95 186 137;
-  --primary-tint: 30 58 44;
+  --primary: 93 180 135; /* #5DB487 */
+  --primary-hover: 114 196 153;
+  --primary-tint: 30 58 44; /* primary on tint 4.9:1 (was 4.25) */
+  --on-primary: 14 31 22; /* dark text on light green: 6.8:1 (white was 2.9) */
 
   --yellow: 242 194 48;
+  --on-yellow: 27 26 23;
 
-  --sev-1: 92 176 122;
-  --sev-2: 168 196 90;
-  --sev-3: 237 187 70;
-  --sev-4: 240 139 69;
-  --sev-5: 226 90 82;
+  --danger: 240 108 98; /* #F06C62 */
+  --danger-tint: 66 32 29;
+  --on-danger: 28 27 25;
+  --success: 93 180 135;
+  --success-tint: 30 58 44;
 
-  --danger: 226 90 82;
-  --danger-tint: 56 32 30;
-  --success: 79 168 122;
+  --dmg-minor: 169 194 94;
+  --dmg-minor-tint: 42 49 24;
+  --dmg-minor-ink: 201 220 142;
+  --dmg-medium: 233 181 74;
+  --dmg-medium-tint: 58 46 20;
+  --dmg-medium-ink: 242 207 126;
+  --dmg-severe: 240 138 75;
+  --dmg-severe-tint: 61 36 22;
+  --dmg-severe-ink: 247 177 136;
+  --dmg-dangerous: 240 108 98;
+  --dmg-dangerous-tint: 66 32 29;
+  --dmg-dangerous-ink: 249 163 156;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-raised: 0 8px 22px -10px rgba(0, 0, 0, 0.6);
+  --sev-1: 108 192 143;
+  --sev-1-tint: 30 58 44;
+  --sev-1-ink: 150 214 176;
+
+  --scrim: 0 0 0 / 0.6;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-raised: 0 8px 22px -10px rgb(0 0 0 / 0.6);
+  --shadow-overlay: 0 -8px 32px -12px rgb(0 0 0 / 0.7);
 }
 
 /* "Larger text" in Profile scales the whole rem-based type scale */

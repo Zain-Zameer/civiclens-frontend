@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MotionConfig } from 'framer-motion'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -21,26 +22,16 @@ function Root() {
   const theme = useTheme((s) => s.theme)
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-        <Toaster
-          position="top-center"
-          theme={theme}
-          offset={12}
-          toastOptions={{
-            style: {
-              borderRadius: '12px',
-              border: '1px solid rgb(var(--border))',
-              background: 'rgb(var(--surface))',
-              color: 'rgb(var(--text))',
-              fontFamily: '"Inter Variable", Inter, system-ui, sans-serif',
-              fontSize: '0.9375rem',
-              fontWeight: 500,
-              boxShadow: 'var(--shadow-raised)',
-            },
-          }}
-        />
-      </BrowserRouter>
+      {/* reducedMotion="user": framer-motion drops movement (keeps fades) when
+          the phone asks for reduced motion. The CSS rule in index.css only
+          reaches CSS animations, so this is the half that was missing. */}
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter>
+          <App />
+          {/* styled from tokens in index.css; top-centre, below the notch */}
+          <Toaster position="top-center" theme={theme} offset="max(env(safe-area-inset-top), 12px)" gap={8} />
+        </BrowserRouter>
+      </MotionConfig>
     </QueryClientProvider>
   )
 }

@@ -1,0 +1,177 @@
+/**
+ * Severity, always as colour + icon + word (DESIGN.md, Colors).
+ *
+ * Two unrelated scales live here, and they are never mixed (contract §2):
+ *  - DAMAGE severity: minor | medium | severe | dangerous (CCTV / monitoring)
+ *  - COMPLAINT severity: 1..5 (citizen reports and the official queue)
+ *
+ * The icon shape climbs circle -> triangle -> octagon (a stop sign), so the
+ * scale still reads in greyscale and for colour-blind users.
+ */
+import { Info, Warning, WarningCircle, WarningOctagon, type Icon } from '@phosphor-icons/react'
+import { motion } from 'framer-motion'
+
+import { SEVERITY_META, type DamageSeverity } from '../lib/monitoring'
+import { SEVERITY, cn, dur, ease, sevLevel, type SeverityShape } from '../lib/ui'
+
+const SHAPE_ICON: Record<SeverityShape, Icon> = {
+  info: Info,
+  circle: WarningCircle,
+  triangle: Warning,
+  octagon: WarningOctagon,
+}
+
+const DAMAGE_SHAPE: Record<DamageSeverity, SeverityShape> = {
+  minor: 'info',
+  medium: 'circle',
+  severe: 'triangle',
+  dangerous: 'octagon',
+}
+
+/** Tailwind class sets per damage level. Written out in full so Tailwind sees them. */
+const DAMAGE_CLASS: Record<DamageSeverity, { badge: string; solidText: string; solidBg: string }> = {
+  minor: { badge: 'bg-dmg-minor-tint text-dmg-minor-ink', solidText: 'text-dmg-minor', solidBg: 'bg-dmg-minor' },
+  medium: { badge: 'bg-dmg-medium-tint text-dmg-medium-ink', solidText: 'text-dmg-medium', solidBg: 'bg-dmg-medium' },
+  severe: { badge: 'bg-dmg-severe-tint text-dmg-severe-ink', solidText: 'text-dmg-severe', solidBg: 'bg-dmg-severe' },
+  // dangerous is the one solid badge: urgency is spent only where it is earned
+  dangerous: { badge: 'bg-dmg-dangerous text-on-danger', solidText: 'text-dmg-dangerous', solidBg: 'bg-dmg-dangerous' },
+}
+
+const SEV_CLASS = {
+  1: { bar: 'bg-sev1', text: 'text-sev1-ink', tint: 'bg-sev1-tint', icon: 'text-sev1' },
+  2: { bar: 'bg-sev2', text: 'text-sev2-ink', tint: 'bg-sev2-tint', icon: 'text-sev2' },
+  3: { bar: 'bg-sev3', text: 'text-sev3-ink', tint: 'bg-sev3-tint', icon: 'text-sev3' },
+  4: { bar: 'bg-sev4', text: 'text-sev4-ink', tint: 'bg-sev4-tint', icon: 'text-sev4' },
+  5: { bar: 'bg-sev5', text: 'text-sev5-ink', tint: 'bg-sev5-tint', icon: 'text-sev5' },
+} as const
+
+/* ------------------------------------------------------------ damage scale */
+
+export function damageClasses(severity: DamageSeverity) {
+  return DAMAGE_CLASS[severity]
+}
+
+export function DamageIcon({
+  severity,
+  size = 20,
+  className,
+}: {
+  severity: DamageSeverity
+  size?: number
+  className?: string
+}) {
+  const Ico = SHAPE_ICON[DAMAGE_SHAPE[severity]]
+  return <Ico size={size} weight="fill" className={className} aria-hidden />
+}
+
+/**
+ * The damage grade as one pill: icon + word, tint background with dark ink
+ * (dangerous is solid red). Screen readers hear "Damage severity: Severe" and
+ * the plain-English blurb.
+ */
+export function SeverityBadge({
+  severity,
+  size = 'md',
+  className,
+  emptyLabel = 'No damage seen',
+}: {
+  severity: DamageSeverity | null
+  size?: 'sm' | 'md' | 'lg'
+  className?: string
+  emptyLabel?: string
+}) {
+  const pad = {
+    sm: 'gap-1 px-2.5 py-1 text-caption',
+    md: 'gap-1.5 px-3 py-1.5 text-label',
+    lg: 'gap-2 px-4 py-2 text-section',
+  }[size]
+  const icon = size === 'sm' ? 14 : size === 'md' ? 18 : 22
+
+  if (!severity) {
+    return (
+      <span className={cn('inline-flex items-center rounded-full bg-fill font-semibold text-ink2', pad, className)}>
+        <Info size={icon} aria-hidden />
+        {emptyLabel}
+      </span>
+    )
+  }
+
+  const meta = SEVERITY_META[severity]
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center whitespace-nowrap rounded-full font-semibold',
+        DAMAGE_CLASS[severity].badge,
+        pad,
+        className,
+      )}
+    >
+      <DamageIcon severity={severity} size={icon} />
+      <span>
+        <span className="sr-only">Damage severity: </span>
+        {meta.label}
+      </span>
+      <span className="sr-only">. {meta.blurb}</span>
+    </span>
+  )
+}
+
+/* --------------------------------------------------------- complaint scale */
+
+export function SeverityIcon({ value, size = 16, className }: { value: number; size?: number; className?: string }) {
+  const level = sevLevel(value)
+  const Ico = SHAPE_ICON[SEVERITY[level].icon]
+  return <Ico size={size} weight="fill" className={cn(SEV_CLASS[level].icon, className)} aria-hidden />
+}
+
+/** Five segments + icon + "3 · Moderate". The old 1-5 complaint scale. */
+export function SeverityMeter({
+  value,
+  showWord = true,
+  className,
+  compact,
+}: {
+  value: number
+  showWord?: boolean
+  className?: string
+  compact?: boolean
+}) {
+  const level = sevLevel(value)
+  const meta = SEVERITY[level]
+  return (
+    <div className={cn('flex items-center gap-2', className)}>
+      <SeverityIcon value={level} size={compact ? 14 : 16} />
+      <div className="flex gap-0.5" aria-hidden>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <motion.span
+            key={n}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.03 * n, duration: dur.base, ease }}
+            className={cn(
+              'rounded-hair',
+              compact ? 'h-2 w-1.5' : 'h-2.5 w-2',
+              n <= level ? SEV_CLASS[level].bar : 'border border-line bg-fill',
+            )}
+          />
+        ))}
+      </div>
+      {showWord && (
+        <span
+          className={cn('whitespace-nowrap font-semibold', SEV_CLASS[level].text, compact ? 'text-tiny' : 'text-small')}
+          aria-hidden
+        >
+          <span className="num">{level}</span> · {meta.label}
+        </span>
+      )}
+      <span className="sr-only">
+        How serious: {level} of 5, {meta.label}
+      </span>
+    </div>
+  )
+}
+
+/** Class set for a complaint severity level, for tiles and pins. */
+export function sevClasses(value: number) {
+  return SEV_CLASS[sevLevel(value)]
+}

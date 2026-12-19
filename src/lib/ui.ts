@@ -6,12 +6,18 @@ export function cn(...parts: (string | false | null | undefined)[]): string {
 
 /* ----------------------------------------------------------- how serious */
 
+/* The OLD complaint scale (1-5). Separate from the four-word damage scale in
+   lib/monitoring.ts (contract section 2). Each level has a solid colour for
+   the meter, a tint + ink pair for text, and an icon shape, so colour is never
+   the only signal (DESIGN.md, Colors). */
+export type SeverityShape = 'info' | 'circle' | 'triangle' | 'octagon'
+
 export const SEVERITY = {
-  1: { label: 'Minor', varName: '--sev-1', cls: 'sev1' },
-  2: { label: 'Low', varName: '--sev-2', cls: 'sev2' },
-  3: { label: 'Moderate', varName: '--sev-3', cls: 'sev3' },
-  4: { label: 'High', varName: '--sev-4', cls: 'sev4' },
-  5: { label: 'Urgent', varName: '--sev-5', cls: 'sev5' },
+  1: { label: 'Minor', varName: '--sev-1', cls: 'sev1', icon: 'info' as SeverityShape },
+  2: { label: 'Low', varName: '--sev-2', cls: 'sev2', icon: 'info' as SeverityShape },
+  3: { label: 'Moderate', varName: '--sev-3', cls: 'sev3', icon: 'circle' as SeverityShape },
+  4: { label: 'High', varName: '--sev-4', cls: 'sev4', icon: 'triangle' as SeverityShape },
+  5: { label: 'Urgent', varName: '--sev-5', cls: 'sev5', icon: 'octagon' as SeverityShape },
 } as const
 
 export type SevLevel = 1 | 2 | 3 | 4 | 5
@@ -22,7 +28,14 @@ export function sevLevel(n: number): SevLevel {
 
 export function sev(n: number) {
   const k = sevLevel(n)
-  return { ...SEVERITY[k], level: k, color: `rgb(var(${SEVERITY[k].varName}))` }
+  const v = SEVERITY[k].varName
+  return {
+    ...SEVERITY[k],
+    level: k,
+    color: `rgb(var(${v}))`,
+    tint: `rgb(var(${v}-tint))`,
+    ink: `rgb(var(${v}-ink))`,
+  }
 }
 
 /* ---------------------------------------------------------------- what */
@@ -129,6 +142,13 @@ export const prefersReducedMotion = () =>
 
 /* --------------------------------------------------------------- motion */
 
+/* Mirrors the --dur-* and --ease-* tokens in tokens.css, for framer-motion.
+   UI motion stays between 150 and 300 ms (DESIGN.md, Motion). */
 export const ease = [0.22, 1, 0.36, 1] as const
-export const quick = { duration: 0.2, ease }
+export const easeMove = [0.65, 0, 0.35, 1] as const
+export const easeExit = [0.4, 0, 1, 1] as const
+export const dur = { instant: 0.1, fast: 0.15, base: 0.2, slow: 0.3 } as const
+export const quick = { duration: dur.base, ease }
+/** delay between list items; lists cap the stagger at 6 items */
+export const stagger = 0.04
 export const sheetSpring = { type: 'spring' as const, stiffness: 320, damping: 32 }
