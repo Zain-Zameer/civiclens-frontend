@@ -2,8 +2,12 @@ import { useSearchParams } from 'react-router-dom'
 
 import { SEVERITY, STATUS_META } from '../../lib/ui'
 import type { Department, Status } from '../../lib/types'
-import { Button, Chip, ErrorState, SeverityIcon, Skeleton } from '../bits'
+import { InlineError } from '../citizen/blocks'
+import { SeverityIcon } from '../bits'
 import { Sheet } from '../Sheet'
+import { Button } from '../ui/button'
+import { Skeleton } from '../ui/skeleton'
+import { PillToggle } from './ui'
 
 /* ----------------------------------------------------------- the model */
 
@@ -118,7 +122,7 @@ export function FilterSheet({
       footer={
         <div className="flex gap-3">
           {any && (
-            <Button variant="secondary" full={false} onClick={onClear}>
+            <Button variant="outline" onClick={onClear}>
               Clear
             </Button>
           )}
@@ -130,47 +134,47 @@ export function FilterSheet({
     >
       <div className="space-y-6 px-screen pb-4 pt-2">
         <fieldset>
-          <legend className="mb-2 text-label text-ink">Team</legend>
+          <legend className="mb-3 text-headline text-foreground">Team</legend>
           {departmentsState === 'loading' ? (
             <div className="flex flex-wrap gap-2" role="status">
               <span className="sr-only">Loading teams…</span>
               {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-tap w-32 rounded-full" />
+                <Skeleton key={i} className="h-10 w-32 rounded-full" />
               ))}
             </div>
           ) : departmentsState === 'error' ? (
-            <ErrorState
-              compact
+            <InlineError
               title="Couldn't load the teams"
               body="You can still filter by how serious a report is."
               onRetry={onRetryDepartments}
+              retrying={false}
             />
           ) : (
-            <div className="flex flex-wrap gap-2">
-              <Chip active={!team} onClick={() => onTeam(null)}>
+            <div className="flex flex-wrap gap-2 rounded-lg bg-muted p-2">
+              <PillToggle active={!team} onClick={() => onTeam(null)}>
                 All teams
-              </Chip>
+              </PillToggle>
               {departments.map((d) => (
-                <Chip key={d.id} active={team === d.id} onClick={() => onTeam(team === d.id ? null : d.id)}>
+                <PillToggle key={d.id} active={team === d.id} onClick={() => onTeam(team === d.id ? null : d.id)}>
                   {d.name}
-                </Chip>
+                </PillToggle>
               ))}
             </div>
           )}
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 text-label text-ink">How serious</legend>
-          <div className="flex flex-wrap gap-2">
+          <legend className="mb-3 text-headline text-foreground">How serious</legend>
+          <div className="flex flex-wrap gap-2 rounded-lg bg-muted p-2">
             {SEVERITY_FLOORS.map((f) => (
-              <Chip
+              <PillToggle
                 key={f.value}
                 active={minSeverity === f.value}
                 onClick={() => onMinSeverity(f.value)}
                 icon={f.value ? <SeverityIcon value={f.value} size={16} /> : undefined}
               >
                 {f.label}
-              </Chip>
+              </PillToggle>
             ))}
           </div>
         </fieldset>

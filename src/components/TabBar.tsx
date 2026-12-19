@@ -1,4 +1,5 @@
 import {
+  CircleNotch,
   ClipboardText,
   House,
   ListChecks,
@@ -8,18 +9,21 @@ import {
   Plus,
   SignOut,
   Sun,
+  TextAa,
   UserCircle,
   VideoCamera,
   type Icon,
 } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth, useTheme, type ThemeMode } from '../lib/store'
 import { cn, dur, ease, haptic } from '../lib/ui'
-import { Button, SegmentedControl, Switch } from './bits'
 import { Sheet } from './Sheet'
+import { Button } from './ui/button'
+import { Switch } from './ui/switch'
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 
 /* ------------------------------------------------------------ one tab */
 
@@ -172,33 +176,59 @@ export function AccountSheet({ open, onOpenChange }: { open: boolean; onOpenChan
   const { fullName, user, signOut } = useAuth()
   const { mode, setMode, textSize, setTextSize } = useTheme()
   const [leaving, setLeaving] = useState(false)
+  const largeId = useId()
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Account" description={fullName || user?.email || undefined}>
-      <div className="space-y-6 px-screen pb-2 pt-2">
+      <div className="space-y-5 px-screen pb-2 pt-2">
         <div>
-          <p className="mb-2 text-label text-ink">Appearance</p>
-          <SegmentedControl<ThemeMode>
-            label="Appearance"
+          <p className="mb-3 text-headline text-foreground" aria-hidden>
+            Appearance
+          </p>
+          <ToggleGroup
+            type="single"
+            aria-label="Appearance"
             value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'system', label: 'System', icon: <Monitor size={18} aria-hidden /> },
-              { value: 'light', label: 'Light', icon: <Sun size={18} aria-hidden /> },
-              { value: 'dark', label: 'Dark', icon: <Moon size={18} aria-hidden /> },
-            ]}
+            onValueChange={(v) => {
+              // a single-choice group must never end up empty
+              if (v) setMode(v as ThemeMode)
+            }}
+            className="grid grid-cols-3 gap-1 rounded-full bg-muted p-1"
+          >
+            {[
+              { value: 'system', label: 'System', icon: <Monitor size={16} aria-hidden /> },
+              { value: 'light', label: 'Light', icon: <Sun size={16} aria-hidden /> },
+              { value: 'dark', label: 'Dark', icon: <Moon size={16} aria-hidden /> },
+            ].map((o) => (
+              <ToggleGroupItem key={o.value} value={o.value} className="w-full">
+                {o.icon}
+                {o.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+        <div className="flex items-center gap-3 rounded-lg bg-muted p-4">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-foreground" aria-hidden>
+            <TextAa size={20} />
+          </span>
+          <label htmlFor={largeId} className="min-w-0 flex-1 cursor-pointer">
+            <span className="block text-headline text-foreground">Larger text</span>
+            <span id={`${largeId}-d`} className="block text-callout text-muted-foreground">
+              Makes every word on screen about 15% bigger.
+            </span>
+          </label>
+          <Switch
+            id={largeId}
+            aria-describedby={`${largeId}-d`}
+            checked={textSize === 'large'}
+            onCheckedChange={(on) => setTextSize(on ? 'large' : 'normal')}
           />
         </div>
-        <Switch
-          label="Larger text"
-          description="Makes every word on screen about 15% bigger."
-          checked={textSize === 'large'}
-          onChange={(on) => setTextSize(on ? 'large' : 'normal')}
-        />
         <Button
-          variant="secondary"
-          loading={leaving}
-          icon={<SignOut size={20} aria-hidden />}
+          variant="outline"
+          className="w-full"
+          disabled={leaving}
+          aria-busy={leaving}
           onClick={async () => {
             setLeaving(true)
             await signOut()
@@ -206,6 +236,7 @@ export function AccountSheet({ open, onOpenChange }: { open: boolean; onOpenChan
             navigate('/login', { replace: true })
           }}
         >
+          {leaving ? <CircleNotch size={20} className="animate-spin" aria-hidden /> : <SignOut size={20} aria-hidden />}
           Log out
         </Button>
       </div>

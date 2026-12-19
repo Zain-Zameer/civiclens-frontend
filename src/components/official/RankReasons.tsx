@@ -31,23 +31,27 @@ export function RankReasons({ c }: { c: Complaint }) {
     reasons.push({ icon: Clock, text: days > 14 ? 'Open for more than two weeks' : 'Open for more than a week' })
 
   return (
-    <ul className="space-y-2.5">
+    <ul className="divide-y divide-border">
       {reasons.map((r) => (
-        <li key={r.text} className="flex items-start gap-3 text-body text-ink">
-          <r.icon size={20} className="mt-0.5 shrink-0 text-ink2" aria-hidden />
+        <li key={r.text} className="flex items-center gap-3 py-2.5 text-body text-foreground first:pt-0 last:pb-0">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted" aria-hidden>
+            <r.icon size={20} />
+          </span>
           {r.text}
         </li>
       ))}
       {places.length > 0 && (
-        <li className="flex items-start gap-3 text-body text-ink">
-          <Path size={20} className="mt-0.5 shrink-0 text-ink2" aria-hidden />
-          <div className="min-w-0">
+        <li className="flex items-start gap-3 py-2.5 text-body text-foreground last:pb-0">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted" aria-hidden>
+            <Path size={20} />
+          </span>
+          <div className="min-w-0 pt-2">
             Near places that need safe streets
             <ul className="mt-1.5 space-y-1">
               {places.map((p) => {
                 const Ico = PLACE_ICON[p.kind] ?? Path
                 return (
-                  <li key={`${p.kind}-${p.name}`} className="flex items-center gap-2 text-small text-ink2">
+                  <li key={`${p.kind}-${p.name}`} className="flex items-center gap-2 text-callout text-muted-foreground">
                     <Ico size={16} className="shrink-0" aria-hidden />
                     <span className="min-w-0 truncate">{p.name}</span>
                     <span className="num shrink-0">· {p.distance_m} m</span>

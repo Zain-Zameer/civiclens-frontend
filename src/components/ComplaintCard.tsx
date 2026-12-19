@@ -1,12 +1,15 @@
-import { ImageSquare, Users } from '@phosphor-icons/react'
+import { Users } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-import { CATEGORY, STATUS_META, cn, dur, ease, haptic, reference, sev, shortAddress, timeAgo } from '../lib/ui'
+import { CATEGORY, STATUS_META, dur, ease, haptic, reference, sev, shortAddress, timeAgo } from '../lib/ui'
 import type { Complaint } from '../lib/types'
-import { CategoryIcon, StatusTag } from './bits'
-import { SeverityMeter } from './severity'
+import { cn } from '../lib/utils'
+import { CategoryIcon } from './bits'
+import { isDone } from './citizen/ReportRow'
+import { Badge } from './ui/badge'
+import { ComplaintSeverity } from './severity'
 import { rememberOrigin } from './SharedHero'
 
 /**
@@ -51,7 +54,7 @@ export function ComplaintCard({
         hidden: { opacity: 0, y: 6 },
         show: { opacity: 1, y: 0, transition: { duration: dur.base, ease } },
       }}
-      className={cn('card relative', urgent && 'border-danger/50')}
+      className={cn('relative rounded-lg bg-card', urgent && 'ring-2 ring-inset ring-severity-dangerous')}
     >
       <Link
         to={to}
@@ -60,18 +63,21 @@ export function ComplaintCard({
           haptic(8)
           rememberOrigin(thumb.current)
         }}
-        className="flex gap-3 rounded-card p-4 press focus-ring"
+        className="flex gap-3 rounded-lg p-3.5 press focus-ring"
       >
-        <div ref={thumb} className="relative size-thumb shrink-0 overflow-hidden rounded-input border border-line bg-fill">
+        <div ref={thumb} className="relative size-[4.5rem] shrink-0 overflow-hidden rounded-md bg-muted">
           {complaint.cover_image_url ? (
             <img src={complaint.cover_image_url} alt="" loading="lazy" className="size-full object-cover" />
           ) : (
-            <span className="grid size-full place-items-center text-muted-foreground">
-              <ImageSquare size={24} aria-hidden />
+            <span className="grid size-full place-items-center text-foreground">
+              <CategoryIcon category={complaint.category} size={26} />
             </span>
           )}
           {rank !== undefined && (
-            <span className="num absolute left-1 top-1 grid min-w-6 place-items-center rounded-tag bg-ink px-1 py-0.5 text-caption text-bg" aria-hidden>
+            <span
+              className="num absolute left-1 top-1 grid min-w-6 place-items-center rounded-full bg-primary px-1.5 py-0.5 text-caption font-semibold text-primary-foreground"
+              aria-hidden
+            >
               {rank}
             </span>
           )}
@@ -79,28 +85,20 @@ export function ComplaintCard({
 
         <div className="min-w-0 flex-1" aria-hidden>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="line-clamp-2 text-label text-ink">{CATEGORY[complaint.category].label}</h3>
+            <h3 className="line-clamp-2 text-headline text-foreground">{CATEGORY[complaint.category].label}</h3>
             <span className="flex shrink-0 items-center gap-1.5">
-              {updated && (
-                <span className="inline-flex items-center gap-1 text-caption text-danger">
-                  <span className="size-2 rounded-full bg-danger" />
-                  Updated
-                </span>
-              )}
-              <StatusTag status={complaint.status} />
+              {updated && <span className="size-2 rounded-full bg-destructive" />}
+              <Badge variant={isDone(complaint.status) ? 'done' : 'status'} size="sm">
+                {STATUS_META[complaint.status].label}
+              </Badge>
             </span>
           </div>
 
-          <p className="mt-0.5 truncate text-small text-ink2">{shortAddress(complaint.address)}</p>
+          <p className="mt-0.5 truncate text-callout text-muted-foreground">{shortAddress(complaint.address)}</p>
 
-          <SeverityMeter value={complaint.final_severity} compact className="mt-2" />
-
-          <div className="mt-1.5 flex min-w-0 items-center gap-x-3 text-tiny text-muted-foreground">
+          <div className="mt-1.5 flex min-w-0 items-center gap-x-3 text-caption text-muted-foreground">
+            <ComplaintSeverity value={complaint.final_severity} showLevel />
             <span className="num shrink-0">{reference(complaint.id)}</span>
-            <span className="inline-flex min-w-0 items-center gap-1 truncate">
-              <CategoryIcon category={complaint.category} size={14} />
-              {CATEGORY[complaint.category].short}
-            </span>
             {complaint.report_count > 1 && (
               <span className="inline-flex shrink-0 items-center gap-1">
                 <Users size={14} aria-hidden />

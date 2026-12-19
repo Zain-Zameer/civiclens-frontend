@@ -1,27 +1,21 @@
 import { Buildings, Clock, MagnifyingGlass, MapPin, Users, WarningCircle } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { BeforeAfter } from '../../components/BeforeAfter'
-import {
-  ActionBar,
-  Button,
-  ErrorState,
-  LinkButton,
-  LoadingGroup,
-  SectionTitle,
-  SeverityMeter,
-  Skeleton,
-  StatusTag,
-  TextLink,
-} from '../../components/bits'
-import { MiniMap } from '../../components/MapView'
-import { FixProofSheet } from '../../components/official/FixProofSheet'
-import { PhotoCarousel, type CarouselPhoto } from '../../components/official/PhotoCarousel'
-import { RankReasons } from '../../components/official/RankReasons'
-import { StatusSheet } from '../../components/official/StatusSheet'
-import { AppBar, Screen } from '../../components/shell'
-import { StatusTimeline, isFailedCheck } from '../../components/Timeline'
+import { BeforeAfter } from '@/components/BeforeAfter'
+import { ActionArea, FlowHeader, InlineError } from '@/components/citizen/blocks'
+import { StatusBadge } from '@/components/citizen/ReportRow'
+import { MiniMap } from '@/components/MapView'
+import { FixProofSheet } from '@/components/official/FixProofSheet'
+import { PhotoCarousel, type CarouselPhoto } from '@/components/official/PhotoCarousel'
+import { RankReasons } from '@/components/official/RankReasons'
+import { StatusSheet } from '@/components/official/StatusSheet'
+import { SeverityBar } from '@/components/severity'
+import { Screen } from '@/components/shell'
+import { StatusTimeline, isFailedCheck } from '@/components/Timeline'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   useComplaint,
   useComplaintReports,
@@ -29,8 +23,13 @@ import {
   useRealtime,
   useResolutions,
   useStatusEvents,
-} from '../../lib/queries'
-import { CATEGORY, ageDays, dur, durationHuman, prefersReducedMotion, reference, stamp, timeAgo } from '../../lib/ui'
+} from '@/lib/queries'
+import { CATEGORY, ageDays, dur, durationHuman, prefersReducedMotion, reference, stamp, timeAgo } from '@/lib/ui'
+
+/* One report for an officer, redesign v2 (Reference C detail): reference in
+   the header, title + status, photos, how serious, why it ranks, details,
+   proof, history, and the two actions in a white bottom area. Only the view
+   changed; every query, sheet and action is as before. */
 
 /** PostgREST: no row for .single() (PGRST116), or an id that is not a uuid (22P02). */
 function isNotFound(err: unknown) {
@@ -65,33 +64,35 @@ export function OfficialComplaint() {
 
   if (!id || (complaint.isError && isNotFound(complaint.error))) {
     return (
-      <Screen>
-        <AppBar title="Report not found" back onBack={back} />
-        <ErrorState
-          className="flex-1"
-          title="We can't find this report"
-          body="It may have been removed, or the link is wrong."
-          action={
-            <LinkButton to="/official" variant="secondary">
-              Back to the queue
-            </LinkButton>
-          }
-        />
+      <Screen className="bg-background">
+        <FlowHeader title="Report not found" onBack={back} />
+        <div className="my-auto px-screen pb-10">
+          <Card className="flex flex-col items-center px-6 py-8 text-center" role="alert">
+            <span className="grid size-12 place-items-center rounded-full bg-severity-dangerous-tint text-destructive" aria-hidden>
+              <WarningCircle size={26} weight="fill" />
+            </span>
+            <h2 className="mt-3 text-heading text-foreground">We can't find this report</h2>
+            <p className="mt-1 text-body text-muted-foreground">It may have been removed, or the link is wrong.</p>
+            <Button asChild variant="outline" className="mt-5 w-full">
+              <Link to="/official">Back to the queue</Link>
+            </Button>
+          </Card>
+        </div>
       </Screen>
     )
   }
 
   if (complaint.isError && !complaint.data) {
     return (
-      <Screen>
-        <AppBar title="Report" back onBack={back} />
-        <ErrorState
-          className="flex-1"
-          title="Couldn't load this report"
-          body="Check your connection and try again."
-          onRetry={() => void complaint.refetch()}
-          retrying={complaint.isFetching}
-        />
+      <Screen className="bg-background">
+        <FlowHeader title="Report" onBack={back} />
+        <div className="my-auto px-screen pb-10">
+          <InlineError
+            title="Couldn't load this report"
+            onRetry={() => void complaint.refetch()}
+            retrying={complaint.isFetching}
+          />
+        </div>
       </Screen>
     )
   }
@@ -99,15 +100,14 @@ export function OfficialComplaint() {
   const c = complaint.data
   if (!c) {
     return (
-      <Screen>
-        <AppBar title="Report" back onBack={back} />
-        <LoadingGroup label="Loading the report" className="space-y-4 px-screen">
-          <Skeleton className="aspect-photo w-full rounded-card" />
-          <Skeleton className="h-6 w-2/3" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-          <Skeleton className="h-40 w-full rounded-card" />
-        </LoadingGroup>
+      <Screen className="bg-background">
+        <FlowHeader title="Report" onBack={back} />
+        <div role="status" aria-label="Loading the report" className="space-y-3 px-screen">
+          <Skeleton className="h-8 w-2/3 bg-card" />
+          <Skeleton className="aspect-photo w-full rounded-lg bg-card" />
+          <Skeleton className="h-28 w-full rounded-lg bg-card" />
+          <Skeleton className="h-40 w-full rounded-lg bg-card" />
+        </div>
       </Screen>
     )
   }
@@ -146,58 +146,64 @@ export function OfficialComplaint() {
   }
 
   return (
-    <Screen>
-      <AppBar
-        title={cat.label}
-        subtitle={
-          <>
-            <span className="num">{reference(c.id)}</span> · reported {timeAgo(c.created_at)}
-          </>
-        }
-        docTitle={`${cat.short} ${reference(c.id)}`}
-        back
-        onBack={back}
-      />
+    <Screen className="bg-background">
+      <FlowHeader title={reference(c.id)} docTitle={`${cat.short} ${reference(c.id)}`} onBack={back} />
 
-      <div className="space-y-6 px-screen pb-8">
+      <div className="space-y-3 px-screen pb-8">
         {/* ------------------------------------------- what, how bad, where it stands */}
-        <div>
-          <PhotoCarousel photos={photos} />
-
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <StatusTag status={c.status} />
-            <SeverityMeter value={c.final_severity} />
+        <div className="pb-1">
+          <h2 className="text-title text-foreground">{cat.label}</h2>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <StatusBadge status={c.status} />
+            <span className="text-callout text-muted-foreground">reported {timeAgo(c.created_at)}</span>
           </div>
-          {c.ai_summary && <p className="mt-3 max-w-prose text-body text-ink">{c.ai_summary}</p>}
+        </div>
+
+        <PhotoCarousel photos={photos} />
+
+        <Card className="p-5">
+          <p className="mb-2 text-caption text-muted-foreground">How serious</p>
+          <SeverityBar value={c.final_severity} />
+          {c.ai_summary && (
+            <p className="mt-4 max-w-prose rounded-md bg-muted p-3 text-callout text-foreground">{c.ai_summary}</p>
+          )}
 
           {failedChecks > 0 && !closed && (
-            <p className="mt-3 flex flex-wrap items-center gap-x-2 text-small text-ink2">
-              <WarningCircle size={20} weight="fill" className="shrink-0 text-danger" aria-hidden />
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 rounded-md bg-severity-dangerous-tint px-3 py-2.5 text-callout text-foreground">
+              <WarningCircle size={20} weight="fill" className="shrink-0 text-destructive" aria-hidden />
               <span>
                 <span className="num">{failedChecks}</span> fix {failedChecks === 1 ? 'photo was' : 'photos were'} not
                 accepted.
               </span>
-              <TextLink onClick={scrollToHistory}>See history</TextLink>
+              <Button variant="link" className="text-callout" onClick={scrollToHistory}>
+                See history
+              </Button>
             </p>
           )}
-        </div>
+        </Card>
 
         {/* ------------------------------------------------- why it ranks here */}
         {!closed && (
-          <section aria-labelledby="why-h">
-            <SectionTitle id="why-h">Why it's ranked here</SectionTitle>
-            <RankReasons c={c} />
+          <section aria-labelledby="why-h" className="pt-4">
+            <h2 id="why-h" className="mb-3 text-heading text-foreground">
+              Why it's ranked here
+            </h2>
+            <Card className="p-4">
+              <RankReasons c={c} />
+            </Card>
           </section>
         )}
 
         {/* --------------------------------------------------------- the facts */}
-        <section aria-labelledby="details-h">
-          <SectionTitle id="details-h">Details</SectionTitle>
-          <div className="card overflow-hidden">
-            <div className="aspect-wide border-b border-line bg-fill">
+        <section aria-labelledby="details-h" className="pt-4">
+          <h2 id="details-h" className="mb-3 text-heading text-foreground">
+            Details
+          </h2>
+          <Card className="p-1.5">
+            <div className="map-quiet aspect-wide overflow-hidden rounded-md bg-muted">
               <MiniMap lat={c.lat} lng={c.lng} severity={c.final_severity} />
             </div>
-            <dl className="divide-y divide-line">
+            <dl className="divide-y divide-border">
               <Fact icon={<MapPin size={20} aria-hidden />} label="Where">
                 {c.address ?? <span className="num">{`${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`}</span>}
               </Fact>
@@ -215,32 +221,34 @@ export function OfficialComplaint() {
                     : `Since ${stamp(c.created_at)}`}
               </Fact>
             </dl>
-          </div>
+          </Card>
         </section>
 
         {/* ----------------------------------------------------- proof of work */}
         {c.status === 'resolved' && (
-          <section aria-labelledby="proof-h">
-            <SectionTitle id="proof-h">Proof of the work</SectionTitle>
+          <section aria-labelledby="proof-h" className="pt-4">
+            <h2 id="proof-h" className="mb-3 text-heading text-foreground">
+              Proof of the work
+            </h2>
             {proof?.after_image_url && c.cover_image_url ? (
-              <>
+              <div className="rounded-lg bg-card p-1.5">
                 <BeforeAfter before={c.cover_image_url} after={proof.after_image_url} />
                 {!proof.verified && (
-                  <p className="mt-3 max-w-prose text-small text-ink">
+                  <p className="mx-2 mt-3 max-w-prose text-callout text-foreground">
                     An officer confirmed this fix on site. The AI check did not accept the photo; see the
                     officer's note in the history.
                   </p>
                 )}
                 {proof.ai_notes && (
-                  <p className="mt-3 max-w-prose text-small text-ink2">
-                    <span className="font-semibold text-ink">What the AI saw: </span>
+                  <p className="mx-2 mb-2 mt-3 max-w-prose text-callout text-muted-foreground">
+                    <span className="font-semibold text-foreground">What the AI saw: </span>
                     {proof.ai_notes}
                   </p>
                 )}
-              </>
+              </div>
             ) : (
-              <p className="flex items-start gap-3 rounded-card bg-fill p-4 text-small text-ink2">
-                <MagnifyingGlass size={20} className="mt-0.5 shrink-0" aria-hidden />
+              <p className="flex items-start gap-3 rounded-lg bg-card p-4 text-callout text-muted-foreground">
+                <MagnifyingGlass size={20} className="mt-0.5 shrink-0 text-foreground" aria-hidden />
                 Marked as fixed by an officer without an after photo. Their note is in the history below.
               </p>
             )}
@@ -248,24 +256,25 @@ export function OfficialComplaint() {
         )}
 
         {/* ----------------------------------------------------------- history */}
-        <section aria-labelledby="history-h">
-          <SectionTitle id="history-h">History</SectionTitle>
-          <div id="history" tabIndex={-1} className="card p-4 outline-none">
+        <section aria-labelledby="history-h" className="pt-4">
+          <h2 id="history-h" className="mb-3 text-heading text-foreground">
+            History
+          </h2>
+          <div id="history" tabIndex={-1} className="rounded-lg bg-card p-5 outline-none">
             {events.isPending ? (
-              <LoadingGroup label="Loading the history" className="space-y-4">
+              <div role="status" aria-label="Loading the history" className="space-y-4">
                 {[0, 1, 2].map((i) => (
                   <div key={i} className="flex gap-3">
-                    <Skeleton className="size-6 shrink-0 rounded-full" />
+                    <Skeleton className="size-4 shrink-0 rounded-full" />
                     <div className="flex-1 space-y-2">
                       <Skeleton className="h-4 w-1/2" />
                       <Skeleton className="h-3.5 w-3/4" />
                     </div>
                   </div>
                 ))}
-              </LoadingGroup>
+              </div>
             ) : events.isError && !events.data ? (
-              <ErrorState
-                compact
+              <InlineError
                 title="Couldn't load the history"
                 body="The report itself is up to date."
                 onRetry={() => void events.refetch()}
@@ -280,16 +289,16 @@ export function OfficialComplaint() {
 
       {/* --------------------------------------- the thumb zone: what to do next */}
       {!closed && (
-        <ActionBar>
+        <ActionArea>
           <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" full={false} className="grow basis-36" onClick={() => setStatusOpen(true)}>
+            <Button variant="outline" className="grow basis-36" onClick={() => setStatusOpen(true)}>
               Change status
             </Button>
-            <Button full={false} className="grow basis-36" onClick={openFix}>
+            <Button className="grow basis-36" onClick={openFix}>
               Mark as fixed
             </Button>
           </div>
-        </ActionBar>
+        </ActionArea>
       )}
 
       <StatusSheet
@@ -307,12 +316,12 @@ export function OfficialComplaint() {
 /** One fact: label above value (wraps cleanly at 375px and at Larger text). */
 function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <div className="relative py-3 pl-12 pr-4">
-      <dt className="text-tiny text-ink2">
-        <span className="absolute left-4 top-3.5">{icon}</span>
-        {label}
-      </dt>
-      <dd className="min-w-0 break-words text-body text-ink">{children}</dd>
+    <div className="flex items-start gap-3 px-3.5 py-3">
+      <span className="mt-0.5 shrink-0 text-foreground">{icon}</span>
+      <div className="min-w-0">
+        <dt className="text-caption text-muted-foreground">{label}</dt>
+        <dd className="min-w-0 break-words text-body text-foreground">{children}</dd>
+      </div>
     </div>
   )
 }

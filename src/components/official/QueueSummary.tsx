@@ -1,9 +1,9 @@
 import { WarningOctagon } from '@phosphor-icons/react'
 import { useMemo } from 'react'
 
-import { cn } from '../../lib/ui'
+import { cn } from '../../lib/utils'
 import type { Complaint } from '../../lib/types'
-import { Skeleton } from '../bits'
+import { Skeleton } from '../ui/skeleton'
 
 const isOpen = (c: Complaint) => c.status !== 'resolved' && c.status !== 'rejected'
 
@@ -42,9 +42,9 @@ export function useQueueStats(all: Complaint[]) {
 }
 
 /**
- * Four numbers in one 2×2 panel. A 2×2 instead of four cards: each cell gets
- * half the width, so "12.5 h" and "Fixed in 7 days" fit at 375px and at
- * Larger text, and one hairline grid reads as one summary, not four widgets.
+ * Four numbers in one 2×2 panel (target.md: white card, big tabular numbers).
+ * Half the width each, so "12.5 h" and "Fixed in 7 days" fit at 375px and at
+ * Larger text. Urgent counts wear the dangerous severity ink and octagon.
  */
 export function QueueSummary({ all }: { all: Complaint[] }) {
   const s = useQueueStats(all)
@@ -61,21 +61,24 @@ export function QueueSummary({ all }: { all: Complaint[] }) {
   ]
 
   return (
-    <section aria-label="Queue summary" className="card grid grid-cols-2 overflow-hidden">
+    <section aria-label="Queue summary" className="grid grid-cols-2 overflow-hidden rounded-lg bg-card">
       {cells.map((c, i) => (
         <div
           key={c.label}
-          className={cn('min-w-0 px-4 py-3', i < 2 && 'border-b border-line', i % 2 === 0 && 'border-r border-line')}
+          className={cn('min-w-0 px-4 py-3.5', i < 2 && 'border-b border-border', i % 2 === 0 && 'border-r border-border')}
         >
           <p className="sr-only">{c.spoken}</p>
           <p
             aria-hidden
-            className={cn('num flex items-center gap-1.5 truncate text-stat', c.urgent ? 'text-danger' : 'text-ink')}
+            className={cn(
+              'num flex items-center gap-1.5 truncate text-display',
+              c.urgent ? 'text-severity-dangerous' : 'text-foreground',
+            )}
           >
             {c.urgent && <WarningOctagon size={24} weight="fill" className="shrink-0" aria-hidden />}
             {c.value}
           </p>
-          <p aria-hidden className="mt-1 text-tiny text-ink2">
+          <p aria-hidden className="mt-0.5 text-callout text-muted-foreground">
             {c.label}
           </p>
         </div>
@@ -86,11 +89,14 @@ export function QueueSummary({ all }: { all: Complaint[] }) {
 
 export function QueueSummarySkeleton() {
   return (
-    <div className="card grid grid-cols-2 overflow-hidden" aria-hidden>
+    <div className="grid grid-cols-2 overflow-hidden rounded-lg bg-card" aria-hidden>
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className={cn('space-y-2 px-4 py-3', i < 2 && 'border-b border-line', i % 2 === 0 && 'border-r border-line')}>
-          <Skeleton className="h-7 w-12" />
-          <Skeleton className="h-3.5 w-20" />
+        <div
+          key={i}
+          className={cn('space-y-2 px-4 py-3.5', i < 2 && 'border-b border-border', i % 2 === 0 && 'border-r border-border')}
+        >
+          <Skeleton className="h-8 w-12" />
+          <Skeleton className="h-4 w-20" />
         </div>
       ))}
     </div>

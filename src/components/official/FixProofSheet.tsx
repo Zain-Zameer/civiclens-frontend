@@ -1,15 +1,17 @@
-import { ArrowClockwise, ArrowLeft, Camera, CheckCircle, SealCheck, WarningCircle } from '@phosphor-icons/react'
+import { ArrowClockwise, ArrowLeft, Camera, CheckCircle, CircleNotch, SealCheck, WarningCircle } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { ApiError, api } from '../../lib/api'
 import { preparePhoto } from '../../lib/photo'
-import { CATEGORY, cn, dur, ease, haptic, prefersReducedMotion } from '../../lib/ui'
+import { CATEGORY, dur, ease, haptic, prefersReducedMotion } from '../../lib/ui'
 import type { Complaint, VerifyResult } from '../../lib/types'
+import { cn } from '../../lib/utils'
 import { BeforeAfter, CompareScan } from '../BeforeAfter'
-import { Button, TextArea } from '../bits'
 import { Sheet } from '../Sheet'
+import { Button } from '../ui/button'
+import { ErrorNote, LabelledTextarea } from './ui'
 
 type Phase =
   | { k: 'pick' }
@@ -181,19 +183,25 @@ export function FixProofSheet({
   let footer: ReactNode = null
   if (phase.k === 'pick') {
     footer = (
-      <Button onClick={pick} icon={<Camera size={20} aria-hidden />}>
+      <Button className="w-full" onClick={pick}>
+        <Camera size={20} aria-hidden />
         Take or choose a photo
       </Button>
     )
   } else if (phase.k === 'outcome' && phase.res.verified) {
-    footer = <Button onClick={() => onOpenChange(false)}>Done</Button>
+    footer = (
+      <Button className="w-full" onClick={() => onOpenChange(false)}>
+        Done
+      </Button>
+    )
   } else if (phase.k === 'outcome') {
     footer = (
       <div className="space-y-2">
-        <Button onClick={pick} icon={<Camera size={20} aria-hidden />}>
+        <Button className="w-full" onClick={pick}>
+          <Camera size={20} aria-hidden />
           Take another photo
         </Button>
-        <Button variant="quiet" onClick={() => setPhase({ k: 'override', back: phase })}>
+        <Button variant="ghost" className="w-full" onClick={() => setPhase({ k: 'override', back: phase })}>
           Mark as fixed anyway…
         </Button>
       </div>
@@ -204,26 +212,26 @@ export function FixProofSheet({
       phase.next === 'retry' ? (
       <div className="space-y-2">
         {retry ? (
-          <Button
-            onClick={() => void check(blobRef.current!, phase.preview!)}
-            icon={<ArrowClockwise size={20} aria-hidden />}
-          >
+          <Button className="w-full" onClick={() => void check(blobRef.current!, phase.preview!)}>
+            <ArrowClockwise size={20} aria-hidden />
             Try again
           </Button>
         ) : null}
-        <Button variant={retry ? 'secondary' : 'primary'} onClick={pick} icon={<Camera size={20} aria-hidden />}>
+        <Button variant={retry ? 'outline' : 'default'} className="w-full" onClick={pick}>
+          <Camera size={20} aria-hidden />
           Choose another photo
         </Button>
-        <Button variant="quiet" onClick={() => setPhase({ k: 'override', back: phase })}>
+        <Button variant="ghost" className="w-full" onClick={() => setPhase({ k: 'override', back: phase })}>
           Mark as fixed anyway…
         </Button>
       </div>
     ) : phase.next === 'repick' ? (
-      <Button onClick={pick} icon={<Camera size={20} aria-hidden />}>
+      <Button className="w-full" onClick={pick}>
+        <Camera size={20} aria-hidden />
         Choose another photo
       </Button>
     ) : (
-      <Button variant="secondary" onClick={() => onOpenChange(false)}>
+      <Button variant="outline" className="w-full" onClick={() => onOpenChange(false)}>
         Close
       </Button>
     )
@@ -231,19 +239,19 @@ export function FixProofSheet({
     footer = (
       <div className="flex flex-wrap gap-3">
         <Button
-          variant="secondary"
-          full={false}
+          variant="outline"
           className="grow basis-32"
           disabled={saving}
-          icon={<ArrowLeft size={20} aria-hidden />}
           onClick={() => {
             setOverrideError(null)
             setPhase(phase.back)
           }}
         >
+          <ArrowLeft size={20} aria-hidden />
           Back
         </Button>
-        <Button full={false} className="grow basis-40" disabled={!noteOk} loading={saving} onClick={() => void override()}>
+        <Button className="grow basis-40" disabled={!noteOk || saving} aria-busy={saving} onClick={() => void override()}>
+          {saving && <CircleNotch size={20} className="animate-spin" aria-hidden />}
           Mark as fixed
         </Button>
       </div>
@@ -297,18 +305,18 @@ export function FixProofSheet({
               {phase.k === 'pick' && (
                 <div>
                   {before ? (
-                    <div className="relative overflow-hidden rounded-card border border-line bg-media">
+                    <div className="relative overflow-hidden rounded-md bg-media">
                       <img
                         src={before}
                         alt={`The resident's photo of the ${what}, for lining up your after photo`}
                         className="aspect-photo w-full object-cover"
                       />
-                      <span className="absolute left-3 top-3 rounded-full bg-media/75 px-2.5 py-1 text-caption text-on-media">
+                      <span className="absolute left-3 top-3 rounded-full bg-card px-3 py-1 text-caption font-medium text-foreground">
                         Before
                       </span>
                     </div>
                   ) : null}
-                  <p className="mt-3 max-w-prose text-body text-ink2">
+                  <p className="mt-3 max-w-prose text-body text-muted-foreground">
                     Stand roughly where this photo was taken and frame the same spot, in daylight if you can.
                   </p>
                 </div>
@@ -317,8 +325,8 @@ export function FixProofSheet({
               {phase.k === 'checking' && (
                 <div>
                   <CompareScan before={before ?? phase.preview} after={phase.preview} />
-                  <p className="mt-4 text-body font-semibold text-ink">Comparing the two photos…</p>
-                  <p className="mt-0.5 text-small text-ink2">This takes a few seconds. Keep this sheet open.</p>
+                  <p className="mt-4 text-headline text-foreground">Comparing the two photos…</p>
+                  <p className="mt-0.5 text-callout text-muted-foreground">This takes a few seconds. Keep this sheet open.</p>
                 </div>
               )}
 
@@ -332,16 +340,16 @@ export function FixProofSheet({
                     <img
                       src={phase.preview}
                       alt="Your after photo"
-                      className="aspect-photo w-full rounded-card border border-line object-cover"
+                      className="aspect-photo w-full rounded-md object-cover"
                     />
                   )}
-                  <div className={cn('flex items-start gap-3', phase.preview && 'mt-4')}>
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-tint text-danger">
+                  <div className={cn('flex items-start gap-3 rounded-lg bg-severity-dangerous-tint p-4', phase.preview && 'mt-3')}>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-destructive">
                       <WarningCircle size={24} weight="fill" aria-hidden />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="text-section text-ink">{phase.title}</h3>
-                      <p className="mt-1 max-w-prose text-body text-ink2">{phase.body}</p>
+                      <h3 className="text-headline text-foreground">{phase.title}</h3>
+                      <p className="mt-1 max-w-prose text-callout text-foreground/80">{phase.body}</p>
                     </div>
                   </div>
                 </div>
@@ -349,16 +357,12 @@ export function FixProofSheet({
 
               {phase.k === 'override' && (
                 <div className="space-y-4">
-                  {overrideError && (
-                    <p role="alert" className="rounded-input bg-danger-tint px-4 py-3 text-small text-ink">
-                      {overrideError}
-                    </p>
-                  )}
-                  <p className="max-w-prose text-body text-ink2">
+                  {overrideError && <ErrorNote>{overrideError}</ErrorNote>}
+                  <p className="max-w-prose text-body text-muted-foreground">
                     Use this only when you have seen the repair yourself. The report is marked as fixed without
                     the AI check, and your note goes on its public history.
                   </p>
-                  <TextArea
+                  <LabelledTextarea
                     label="What did you see on site?"
                     helper="Required, at least a short sentence."
                     value={note}
@@ -392,17 +396,13 @@ function Outcome({ res, before, what }: { res: VerifyResult; before: string | nu
           <BeforeAfter before={before} after={res.after_image_url} />
         </div>
       ) : (
-        <img
-          src={res.after_image_url}
-          alt="Your after photo"
-          className="aspect-photo w-full rounded-card border border-line object-cover"
-        />
+        <img src={res.after_image_url} alt="Your after photo" className="aspect-photo w-full rounded-md object-cover" />
       )}
 
       <div
         className={cn(
-          'mt-4 rounded-card border p-4',
-          res.verified ? 'border-primary bg-primary-tint' : 'border-danger bg-surface',
+          'mt-3 rounded-lg p-4',
+          res.verified ? 'bg-card ring-2 ring-inset ring-foreground' : 'bg-severity-dangerous-tint',
         )}
       >
         <div className="flex items-start gap-3">
@@ -410,19 +410,20 @@ function Outcome({ res, before, what }: { res: VerifyResult; before: string | nu
             initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: dur.slow, ease }}
-            className={cn('mt-0.5 shrink-0', res.verified ? 'text-primary' : 'text-danger')}
+            className={cn(
+              'grid size-11 shrink-0 place-items-center rounded-full',
+              res.verified ? 'bg-primary text-primary-foreground' : 'bg-card text-destructive',
+            )}
           >
             {res.verified ? (
-              <SealCheck size={28} weight="fill" aria-hidden />
+              <SealCheck size={24} weight="fill" aria-hidden />
             ) : (
-              <WarningCircle size={28} weight="fill" aria-hidden />
+              <WarningCircle size={24} weight="fill" aria-hidden />
             )}
           </motion.span>
           <div className="min-w-0">
-            <h3 className="text-section text-ink">
-              {res.verified ? 'Fixed and verified' : 'Not accepted yet'}
-            </h3>
-            <p className="mt-0.5 text-small text-ink2">
+            <h3 className="text-heading text-foreground">{res.verified ? 'Fixed and verified' : 'Not accepted yet'}</h3>
+            <p className={cn('mt-0.5 text-callout', res.verified ? 'text-muted-foreground' : 'text-foreground/80')}>
               {res.verified
                 ? 'The report is now marked as fixed and the resident is told.'
                 : 'The report stays open. Try a clearer photo of the same spot.'}
@@ -430,12 +431,13 @@ function Outcome({ res, before, what }: { res: VerifyResult; before: string | nu
           </div>
         </div>
 
-        <dl className="mt-4 space-y-2 border-t border-line pt-3">
+        <dl className="mt-4 space-y-2.5 border-t border-border pt-3">
           <Verdict ok={gone >= 0.5} label={`The ${what} is gone`} value={likelihood(gone)} />
           <Verdict ok={same >= 0.6} label="Same place as the report" value={likelihood(same)} />
-          <div className="flex items-baseline justify-between gap-3 text-small">
-            <dt className="text-ink2">Overall confidence</dt>
-            <dd className="font-semibold text-ink">
+          <div className="flex items-baseline justify-between gap-3 text-callout">
+            {/* on the red tint, muted grey drops under 4.5:1, so use ink at 80% */}
+            <dt className={res.verified ? 'text-muted-foreground' : 'text-foreground/80'}>Overall confidence</dt>
+            <dd className="font-semibold text-foreground">
               <span className="num">{pct}%</span>, {confidenceWord(res.verification_score)}
             </dd>
           </div>
@@ -443,8 +445,8 @@ function Outcome({ res, before, what }: { res: VerifyResult; before: string | nu
       </div>
 
       {res.ai_notes && (
-        <p className="mt-3 max-w-prose text-small text-ink2">
-          <span className="font-semibold text-ink">What the AI saw: </span>
+        <p className="mt-3 max-w-prose rounded-md bg-muted p-3 text-callout text-muted-foreground">
+          <span className="font-semibold text-foreground">What the AI saw: </span>
           {res.ai_notes}
         </p>
       )}
@@ -454,16 +456,16 @@ function Outcome({ res, before, what }: { res: VerifyResult; before: string | nu
 
 function Verdict({ ok, label, value }: { ok: boolean; label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 text-small">
-      <dt className="flex min-w-0 items-center gap-2 text-ink">
+    <div className="flex items-center justify-between gap-3 text-callout">
+      <dt className="flex min-w-0 items-center gap-2 text-foreground">
         {ok ? (
-          <CheckCircle size={20} weight="fill" className="shrink-0 text-primary" aria-hidden />
+          <CheckCircle size={20} weight="fill" className="shrink-0 text-foreground" aria-hidden />
         ) : (
-          <WarningCircle size={20} weight="fill" className="shrink-0 text-danger" aria-hidden />
+          <WarningCircle size={20} weight="fill" className="shrink-0 text-destructive" aria-hidden />
         )}
         {label}
       </dt>
-      <dd className={cn('shrink-0 font-semibold', ok ? 'text-primary' : 'text-danger')}>{value}</dd>
+      <dd className={cn('shrink-0 font-semibold', ok ? 'text-foreground' : 'text-destructive')}>{value}</dd>
     </div>
   )
 }

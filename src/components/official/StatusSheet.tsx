@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { ApiError, api } from '../../lib/api'
-import { STATUS_META, TIMELINE, cn, dur, ease, haptic, reference } from '../../lib/ui'
+import { STATUS_META, TIMELINE, dur, ease, haptic, reference } from '../../lib/ui'
 import type { Complaint, Status } from '../../lib/types'
-import { Button, TextArea } from '../bits'
+import { cn } from '../../lib/utils'
 import { Sheet } from '../Sheet'
+import { Button } from '../ui/button'
+import { ErrorNote, LabelledTextarea, PillToggle } from './ui'
 
 /** What each step means to an officer (the citizen blurbs speak to residents). */
 const OFFICER_BLURB: Record<Status, string> = {
@@ -106,26 +108,25 @@ export function StatusSheet({
         closing ? (
           <div className="flex flex-wrap gap-3">
             <Button
-              variant="secondary"
-              full={false}
+              variant="outline"
               className="grow basis-32"
               disabled={!!busy}
-              icon={<ArrowLeft size={20} aria-hidden />}
               onClick={() => {
                 setView('steps')
                 setError(null)
               }}
             >
+              <ArrowLeft size={20} aria-hidden />
               Back
             </Button>
             <Button
-              variant="danger"
-              full={false}
+              variant="destructive"
               className="grow basis-40"
-              disabled={!reasonOk}
-              loading={busy === 'rejected'}
+              disabled={!reasonOk || busy === 'rejected'}
+              aria-busy={busy === 'rejected'}
               onClick={() => void move('rejected', reason.trim())}
             >
+              {busy === 'rejected' && <CircleNotch size={20} className="animate-spin" aria-hidden />}
               Close report
             </Button>
           </div>
@@ -134,9 +135,9 @@ export function StatusSheet({
     >
       <div className="px-screen pb-4 pt-2">
         {error && (
-          <p role="alert" className="mb-4 rounded-input bg-danger-tint px-4 py-3 text-small text-ink">
-            {error}
-          </p>
+          <div className="mb-4">
+            <ErrorNote>{error}</ErrorNote>
+          </div>
         )}
 
         <AnimatePresence mode="wait" initial={false}>
@@ -167,20 +168,22 @@ export function StatusSheet({
                       {!last && (
                         <span
                           aria-hidden
-                          className={cn('absolute bottom-0 left-3 top-8 -ml-px w-0.5', done ? 'bg-primary' : 'bg-line')}
+                          className={cn('absolute bottom-0 left-2 top-8 -ml-px w-0.5', done ? 'bg-foreground' : 'bg-border')}
                         />
                       )}
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'relative z-raised mt-2.5 grid size-6 shrink-0 place-items-center rounded-full border-2',
-                          done && 'border-primary bg-primary text-on-primary',
-                          isCurrent && 'border-primary bg-surface',
-                          forward && 'border-line2 bg-surface',
+                      <span aria-hidden className="relative z-raised mt-3 grid h-5 w-4 shrink-0 place-items-center">
+                        {isCurrent ? (
+                          <span className="size-4 rounded-full bg-accent ring-4 ring-accent/30" />
+                        ) : (
+                          <span
+                            className={cn(
+                              'grid size-3.5 place-items-center rounded-full',
+                              done ? 'bg-foreground text-card' : 'bg-border',
+                            )}
+                          >
+                            {done && <Check size={9} weight="bold" />}
+                          </span>
                         )}
-                      >
-                        {done && <Check size={14} weight="bold" />}
-                        {isCurrent && <span className="size-2.5 rounded-full bg-primary" />}
                       </span>
 
                       {manual || fixStep ? (
@@ -190,33 +193,42 @@ export function StatusSheet({
                           aria-busy={loading || undefined}
                           onClick={() => (fixStep ? onMarkFixed() : void move(step))}
                           className={cn(
-                            'flex min-h-tap min-w-0 flex-1 items-center gap-3 rounded-input border-1.5 px-4 py-2.5 text-left press focus-ring',
-                            'disabled:cursor-not-allowed',
-                            i === current + 1 ? 'border-primary bg-primary-tint' : 'border-line2 bg-surface hover:bg-fill',
+                            'flex min-h-tap min-w-0 flex-1 items-center gap-3 rounded-md px-4 py-3 text-left press focus-ring',
+                            'disabled:cursor-not-allowed disabled:opacity-60',
+                            i === current + 1
+                              ? 'bg-card ring-2 ring-inset ring-foreground'
+                              : 'bg-muted hover:bg-border',
                           )}
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block text-label text-ink">
+                            <span className="block text-headline text-foreground">
                               {fixStep ? 'Fixed: add the after photo' : `Move to ${STATUS_META[step].label}`}
                             </span>
-                            <span className="block text-small text-ink2">{OFFICER_BLURB[step]}</span>
+                            <span className="block text-callout text-muted-foreground">{OFFICER_BLURB[step]}</span>
                           </span>
                           {loading ? (
-                            <CircleNotch size={20} className="shrink-0 animate-spin text-primary" aria-hidden />
+                            <CircleNotch size={20} className="shrink-0 animate-spin text-foreground" aria-hidden />
                           ) : fixStep ? (
-                            <Camera size={20} className="shrink-0 text-primary" aria-hidden />
+                            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden>
+                              <Camera size={18} />
+                            </span>
                           ) : (
-                            <CaretRight size={20} className="shrink-0 text-ink2" aria-hidden />
+                            <CaretRight size={20} className="shrink-0 text-muted-foreground" aria-hidden />
                           )}
                         </button>
                       ) : (
                         <div className="min-w-0 flex-1 py-2">
-                          <p className={cn('text-label', isCurrent || done ? 'text-ink' : 'text-ink2')}>
+                          <p
+                            className={cn(
+                              isCurrent ? 'text-heading text-foreground' : 'text-body font-medium',
+                              !isCurrent && (done ? 'text-foreground' : 'text-muted-foreground'),
+                            )}
+                          >
                             {STATUS_META[step].label}
-                            {isCurrent && <span className="font-normal text-ink2"> · current step</span>}
+                            {isCurrent && <span className="text-callout font-normal text-muted-foreground"> · current step</span>}
                             {done && <span className="sr-only"> · done</span>}
                           </p>
-                          <p className="text-small text-ink2">{OFFICER_BLURB[step]}</p>
+                          <p className="text-callout text-muted-foreground">{OFFICER_BLURB[step]}</p>
                         </div>
                       )}
                     </li>
@@ -224,16 +236,17 @@ export function StatusSheet({
                 })}
               </ol>
 
-              <div className="mt-6 border-t border-line pt-4">
+              <div className="mt-5 border-t border-border pt-4">
                 <Button
-                  variant="quiet"
+                  variant="ghost"
+                  className="w-full text-destructive hover:bg-severity-dangerous-tint"
                   disabled={!!busy}
-                  icon={<X size={20} aria-hidden />}
                   onClick={() => {
                     setView('close')
                     setError(null)
                   }}
                 >
+                  <X size={20} aria-hidden />
                   Close without work…
                 </Button>
               </div>
@@ -247,29 +260,18 @@ export function StatusSheet({
               transition={{ duration: dur.base, ease }}
               className="space-y-4"
             >
-              <p className="max-w-prose text-body text-ink2">
+              <p className="max-w-prose text-body text-muted-foreground">
                 Use this when there is nothing for the city to fix. The report leaves the queue and the
                 reason goes on its public history.
               </p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Common reasons">
+              <div className="flex flex-wrap gap-2 rounded-lg bg-muted p-2" role="group" aria-label="Common reasons">
                 {QUICK_REASONS.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={reason === r}
-                    onClick={() => setReason(r)}
-                    className={cn(
-                      'inline-flex min-h-tap items-center rounded-full border px-4 text-left text-label press focus-ring',
-                      reason === r
-                        ? 'border-primary bg-primary-tint text-primary'
-                        : 'border-line2 bg-surface text-ink2 hover:bg-fill',
-                    )}
-                  >
+                  <PillToggle key={r} active={reason === r} onClick={() => setReason(r)}>
                     {r}
-                  </button>
+                  </PillToggle>
                 ))}
               </div>
-              <TextArea
+              <LabelledTextarea
                 label="Reason"
                 helper="Required. A short sentence is enough."
                 value={reason}

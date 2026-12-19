@@ -2,8 +2,8 @@ import { CaretLeft, CaretRight, ImageSquare } from '@phosphor-icons/react'
 import { useReducedMotion } from 'framer-motion'
 import { useRef, useState } from 'react'
 
-import { IconButton } from '../bits'
 import { SharedHero } from '../SharedHero'
+import { Button } from '../ui/button'
 
 export type CarouselPhoto = { id: string; url: string; note: string | null; alt: string }
 
@@ -28,10 +28,10 @@ export function PhotoCarousel({ photos }: { photos: CarouselPhoto[] }) {
 
   return (
     <figure>
-      <SharedHero className="relative rounded-card border border-line bg-media" radius={16}>
+      <SharedHero className="relative rounded-lg bg-media" radius={20}>
         {photos.length === 0 ? (
-          <div className="grid aspect-photo place-items-center bg-fill text-ink2">
-            <span className="flex flex-col items-center gap-2 text-small">
+          <div className="grid aspect-photo place-items-center bg-card text-muted-foreground">
+            <span className="flex flex-col items-center gap-2 text-callout">
               <ImageSquare size={28} aria-hidden />
               No photo with this report
             </span>
@@ -65,32 +65,32 @@ export function PhotoCarousel({ photos }: { photos: CarouselPhoto[] }) {
         {/* keyboard focus ring drawn over the photo (an outline would be clipped by the frame) */}
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-card ring-inset ring-yellow peer-focus-visible:ring-4"
+          className="pointer-events-none absolute inset-0 rounded-lg ring-inset ring-accent peer-focus-visible:ring-4"
         />
 
         {many && (
           <>
             <span
               aria-live="polite"
-              className="num pointer-events-none absolute bottom-3 left-3 rounded-full bg-media/75 px-2.5 py-1 text-caption text-on-media"
+              className="num pointer-events-none absolute bottom-3 left-3 rounded-full bg-card px-3 py-1 text-caption font-medium text-foreground"
             >
               Photo {index + 1} of {photos.length}
             </span>
-            <div className="absolute bottom-2 right-2 flex gap-2">
-              <IconButton tone="media" label="Previous photo" onClick={() => go(index - 1)}>
+            <div className="absolute bottom-2.5 right-2.5 flex gap-2">
+              <Button variant="outline" size="icon" aria-label="Previous photo" onClick={() => go(index - 1)} className="border-0 shadow-float">
                 <CaretLeft size={20} aria-hidden />
-              </IconButton>
-              <IconButton tone="media" label="Next photo" onClick={() => go(index + 1)}>
+              </Button>
+              <Button variant="outline" size="icon" aria-label="Next photo" onClick={() => go(index + 1)} className="border-0 shadow-float">
                 <CaretRight size={20} aria-hidden />
-              </IconButton>
+              </Button>
             </div>
           </>
         )}
       </SharedHero>
 
       {current?.note && (
-        <figcaption className="mt-2 text-small text-ink2">
-          <span className="font-semibold text-ink">Resident's note: </span>
+        <figcaption className="mt-2 rounded-md bg-card px-3.5 py-2.5 text-callout text-muted-foreground">
+          <span className="font-semibold text-foreground">Resident's note: </span>
           {current.note}
         </figcaption>
       )}

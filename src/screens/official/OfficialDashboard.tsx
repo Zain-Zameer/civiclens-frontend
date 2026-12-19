@@ -1,35 +1,37 @@
-import { CheckCircle, FunnelSimple, MapTrifold, SlidersHorizontal, Tray } from '@phosphor-icons/react'
+import { FunnelSimple, MapTrifold, SlidersHorizontal } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import {
-  Button,
-  Chip,
-  EmptyState,
-  ErrorState,
-  IconButton,
-  LoadingGroup,
-  SkeletonCard,
-  TextLink,
-} from '../../components/bits'
-import { ComplaintCard } from '../../components/ComplaintCard'
-import { ComplaintsMap } from '../../components/MapView'
+import { EmptyState } from '@/components/bits'
+import { InlineError, ScreenHeader } from '@/components/citizen/blocks'
+import { ComplaintCard } from '@/components/ComplaintCard'
+import { EmptyReportsIllustration } from '@/components/illustrations'
+import { ComplaintsMap } from '@/components/MapView'
 import {
   FilterSheet,
   SEVERITY_FLOORS,
   STATUS_FILTERS,
   statusFilterLabel,
   useQueueFilters,
-} from '../../components/official/QueueFilters'
-import { QueueSummary, QueueSummarySkeleton } from '../../components/official/QueueSummary'
-import { AppBar, Screen, Staggered } from '../../components/shell'
-import { useComplaints, useDepartments, useRealtime } from '../../lib/queries'
-import { useAuth } from '../../lib/store'
-import { lastKnown } from '../../lib/useLocation'
-import { CATEGORY, cn, dur, easeMove, haptic, sev, shortAddress } from '../../lib/ui'
-import type { Complaint } from '../../lib/types'
+} from '@/components/official/QueueFilters'
+import { QueueSummary, QueueSummarySkeleton } from '@/components/official/QueueSummary'
+import { PillToggle } from '@/components/official/ui'
+import { Screen, Staggered } from '@/components/shell'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useComplaints, useDepartments, useRealtime } from '@/lib/queries'
+import { useAuth } from '@/lib/store'
+import type { Complaint } from '@/lib/types'
+import { CATEGORY, dur, easeMove, haptic, sev, shortAddress } from '@/lib/ui'
+import { lastKnown } from '@/lib/useLocation'
+import { cn } from '@/lib/utils'
+
+/* Operations queue, redesign v2: the citizen system (header, white cards,
+   ink/white pills) applied to the officer's ranked list. Only the view
+   changed; ranking, filters and realtime are as before. */
 
 /** Cards that animate in; the rest render at once (DESIGN.md: stagger caps at 6). */
 const STAGGER_CAP = 6
@@ -93,43 +95,45 @@ export function OfficialDashboard() {
   const filterKey = `${f.status}|${f.team}|${f.minSeverity}`
 
   return (
-    <Screen>
-      <AppBar
+    <Screen className="bg-background">
+      <ScreenHeader
         title="Operations"
         subtitle={fullName || 'City operations'}
-        sticky={false}
+        docTitle="Operations"
         right={
           !failed && (
-            <IconButton
-              label={f.showMap ? 'Hide the map' : 'Show the map'}
-              pressed={f.showMap}
+            <Button
+              variant={f.showMap ? 'default' : 'outline'}
+              size="icon"
+              aria-label={f.showMap ? 'Hide the map' : 'Show the map'}
+              aria-pressed={f.showMap}
               onClick={() => f.setShowMap(!f.showMap)}
-              className={f.showMap ? 'bg-primary-tint text-primary' : undefined}
             >
-              <MapTrifold size={24} weight={f.showMap ? 'fill' : 'regular'} aria-hidden />
-            </IconButton>
+              <MapTrifold size={22} weight={f.showMap ? 'fill' : 'regular'} aria-hidden />
+            </Button>
           )
         }
       />
 
       {failed ? (
         /* a failed load must never read as "the queue is clear" */
-        <ErrorState
-          className="flex-1"
-          title="Couldn't load the queue"
-          body="The reports did not arrive, so this is not an empty queue. Check your connection and try again."
-          onRetry={() => void complaints.refetch()}
-          retrying={complaints.isFetching}
-        />
+        <div className="my-auto px-screen pb-10">
+          <InlineError
+            title="Couldn't load the queue"
+            body="The reports did not arrive, so this is not an empty queue. Check your connection and try again."
+            onRetry={() => void complaints.refetch()}
+            retrying={complaints.isFetching}
+          />
+        </div>
       ) : loading ? (
-        <LoadingGroup label="Loading the queue" className="space-y-6 px-screen pb-8">
+        <div role="status" aria-label="Loading the queue" className="space-y-4 px-screen pb-8">
           <QueueSummarySkeleton />
           <div className="space-y-3">
-            <SkeletonCard />
-            <SkeletonCard />
-            <SkeletonCard />
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-24 w-full rounded-lg bg-card" />
+            ))}
           </div>
-        </LoadingGroup>
+        </div>
       ) : (
         <>
           <div className="px-screen">
@@ -147,18 +151,20 @@ export function OfficialDashboard() {
                 transition={{ duration: dur.slow, ease: easeMove }}
                 className="overflow-hidden"
               >
-                <div className="px-screen pt-4">
+                <div className="px-screen pt-3">
                   {/* the box keeps its aspect ratio from the first frame, so Leaflet
                       measures the right size even while the panel opens */}
-                  <div className="aspect-wide overflow-hidden rounded-card border border-line bg-fill">
-                    <ComplaintsMap
-                      complaints={filtered}
-                      center={dataCenter ?? [lastKnown().lat, lastKnown().lng]}
-                      zoom={14}
-                      recenterTo={dataCenter}
-                      onSelect={(c) => navigate(`/official/complaint/${c.id}`)}
-                      className="size-full"
-                    />
+                  <div className="rounded-lg bg-card p-1.5">
+                    <div className="map-quiet aspect-wide overflow-hidden rounded-md bg-muted">
+                      <ComplaintsMap
+                        complaints={filtered}
+                        center={dataCenter ?? [lastKnown().lat, lastKnown().lng]}
+                        zoom={14}
+                        recenterTo={dataCenter}
+                        onSelect={(c) => navigate(`/official/complaint/${c.id}`)}
+                        className="size-full"
+                      />
+                    </div>
                   </div>
                 </div>
               </motion.div>
@@ -170,33 +176,25 @@ export function OfficialDashboard() {
 
           <div
             className={cn(
-              'sticky-notch sticky z-sticky bg-bg pb-3 pt-2 transition-colors duration-fast ease-out',
-              'border-b',
-              stuck.on ? 'border-line' : 'border-transparent',
+              'sticky-notch sticky z-sticky bg-background pb-3 pt-2 transition-shadow duration-fast ease-out',
+              stuck.on && 'shadow-float',
             )}
           >
-            {stuck.on && (
-              <div aria-hidden className="notch-cover absolute inset-x-0 bottom-full bg-bg" />
-            )}
+            {stuck.on && <div aria-hidden className="notch-cover absolute inset-x-0 bottom-full bg-background" />}
             <div className="flex items-center">
               <div className="shrink-0 pl-screen pr-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  full={false}
-                  onClick={() => setFiltersOpen(true)}
-                  icon={<SlidersHorizontal size={20} aria-hidden />}
-                >
+                <Button variant="outline" className="h-10 px-4 text-callout" onClick={() => setFiltersOpen(true)}>
+                  <SlidersHorizontal size={18} aria-hidden />
                   Filters
                   {f.extraCount > 0 && (
-                    <span className="num grid min-w-6 place-items-center rounded-full bg-ink px-1.5 py-0.5 text-caption text-bg">
+                    <span className="num grid min-w-6 place-items-center rounded-full bg-primary px-1.5 py-0.5 text-caption text-primary-foreground">
                       {f.extraCount}
                       <span className="sr-only"> active</span>
                     </span>
                   )}
                 </Button>
               </div>
-              <span aria-hidden className="h-6 w-px shrink-0 bg-line" />
+              <span aria-hidden className="h-6 w-px shrink-0 bg-border" />
               {/* scrolls sideways; the last chip is cut at the edge, which shows there is more */}
               <div
                 role="group"
@@ -204,39 +202,43 @@ export function OfficialDashboard() {
                 className="flex min-w-0 flex-1 snap-x gap-2 overflow-x-auto scroll-px-3 pl-2 pr-screen no-scrollbar"
               >
                 {STATUS_FILTERS.map((s) => (
-                  <Chip key={s} active={f.status === s} onClick={() => f.setStatus(s)} className="snap-start">
+                  <PillToggle key={s} active={f.status === s} onClick={() => f.setStatus(s)} className="snap-start">
                     {statusFilterLabel(s)}
-                  </Chip>
+                  </PillToggle>
                 ))}
               </div>
             </div>
           </div>
 
-          <section aria-labelledby="queue-heading" className="flex-1 px-screen pb-8 pt-3">
+          <section aria-labelledby="queue-heading" className="flex-1 px-screen pb-8 pt-1">
             <h2 id="queue-heading" className="sr-only">
               Queue
             </h2>
             <div className="mb-3 flex min-h-tap flex-wrap items-center gap-x-3 gap-y-1">
-              <p role="status" aria-live="polite" className="min-w-0 flex-1 text-small text-ink2">
-                <span className="num font-semibold text-ink">{filtered.length}</span>{' '}
+              <p role="status" aria-live="polite" className="min-w-0 flex-1 text-callout text-muted-foreground">
+                <span className="num font-semibold text-foreground">{filtered.length}</span>{' '}
                 {filtered.length === 1 ? 'report' : 'reports'}
                 {f.status !== 'all' && <> · {statusFilterLabel(f.status).toLowerCase()}</>}
                 {teamName && <> · {teamName}</>}
                 {sevName && <> · {sevName.toLowerCase()}</>}
                 {filtered.length > 1 && <> · most urgent first</>}
               </p>
-              {f.extraCount > 0 && <TextLink onClick={f.clearExtra}>Clear filters</TextLink>}
+              {f.extraCount > 0 && (
+                <Button variant="link" className="text-callout" onClick={f.clearExtra}>
+                  Clear filters
+                </Button>
+              )}
             </div>
 
             {staleError && (
-              <ErrorState
-                compact
-                className="mb-3"
-                title="Couldn't refresh the queue"
-                body="Showing the last list we loaded. New reports may be missing."
-                onRetry={() => void complaints.refetch()}
-                retrying={complaints.isFetching}
-              />
+              <div className="mb-3">
+                <InlineError
+                  title="Couldn't refresh the queue"
+                  body="Showing the last list we loaded. New reports may be missing."
+                  onRetry={() => void complaints.refetch()}
+                  retrying={complaints.isFetching}
+                />
+              </div>
             )}
 
             {filtered.length === 0 ? (
@@ -294,7 +296,7 @@ function QueueEmpty({ total, filtered, onClear }: { total: number; filtered: boo
   if (total === 0) {
     return (
       <EmptyState
-        icon={<Tray size={28} aria-hidden />}
+        illustration={<EmptyReportsIllustration />}
         title="No reports yet"
         body="When residents send a report, it lands here, ranked by how urgent it is."
       />
@@ -302,21 +304,23 @@ function QueueEmpty({ total, filtered, onClear }: { total: number; filtered: boo
   }
   if (filtered) {
     return (
-      <EmptyState
-        icon={<FunnelSimple size={28} aria-hidden />}
-        title="Nothing matches these filters"
-        body={`There are ${total} reports in total. Widen the filters to see them.`}
-        action={
-          <Button variant="secondary" onClick={onClear}>
-            Clear filters
-          </Button>
-        }
-      />
+      <Card>
+        <EmptyState
+          icon={<FunnelSimple size={28} aria-hidden />}
+          title="Nothing matches these filters"
+          body={`There are ${total} reports in total. Widen the filters to see them.`}
+          action={
+            <Button variant="outline" className="w-full" onClick={onClear}>
+              Clear filters
+            </Button>
+          }
+        />
+      </Card>
     )
   }
   return (
     <EmptyState
-      icon={<CheckCircle size={28} aria-hidden />}
+      illustration={<EmptyReportsIllustration />}
       title="The queue is clear"
       body="Every report has been fixed or closed. New ones appear here the moment they arrive."
     />
