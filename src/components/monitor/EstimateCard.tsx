@@ -17,7 +17,7 @@
 
 import { CaretDown, ClockCountdown, Info, Ruler } from '@phosphor-icons/react'
 
-import { LoadingGroup, Skeleton } from '../bits'
+import { LoadingGroup, Skeleton } from './ui'
 import {
   ALERT_META,
   ASSET_LABEL,
@@ -61,7 +61,7 @@ export function EstimateCard({
 }) {
   if (loading) {
     return (
-      <LoadingGroup label="Loading the estimate" className="card space-y-3 p-4">
+      <LoadingGroup label="Loading the estimate" className="rounded-lg bg-card space-y-3 p-4">
         <Skeleton className="h-6 w-24 rounded-full" />
         <Skeleton className="h-8 w-4/5" />
         <Skeleton className="h-4 w-full" />
@@ -75,11 +75,11 @@ export function EstimateCard({
   // rather than showing an empty card with a zero in it.
   if (!estimate) {
     return (
-      <div className="card p-4">
-        <p id={headingId} className="text-label text-ink">
+      <div className="rounded-lg bg-card p-4">
+        <p id={headingId} className="text-body font-semibold text-foreground">
           No estimate yet
         </p>
-        <p className="mt-1 max-w-prose text-small text-ink2">
+        <p className="mt-1 max-w-prose text-callout text-muted-foreground">
           When damage is found, the grader measures it and our rules turn that into a window: how
           long it may take to get worse. It appears here.
         </p>
@@ -102,27 +102,27 @@ export function EstimateCard({
   const shownSeverity = severity ?? estimate.severity
 
   return (
-    <div className="card overflow-hidden">
+    <div className="rounded-lg bg-card overflow-hidden">
       <div className="p-4">
         {/* ----------------------------------------------- the headline */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border-1.5 border-line2 px-2.5 py-0.5 text-caption text-ink">
+          <span className="inline-flex items-center gap-1 rounded-full border-1.5 border-border-strong px-2.5 py-0.5 text-caption text-foreground">
             <Info size={14} aria-hidden />
             Estimate
           </span>
           <SeverityBadge severity={shownSeverity} size="sm" />
         </div>
-        <p id={headingId} className="mt-2 text-title text-ink">
+        <p id={headingId} className="mt-2 text-title text-foreground">
           May get worse in {formatWindow(estimate).replace(/^about /, '')}
         </p>
-        <p className="mt-1 text-small text-ink2">
+        <p className="mt-1 text-callout text-muted-foreground">
           An estimate from what the camera can see, not a promised date.{' '}
           <span className="num whitespace-nowrap">{confidencePct}% confident.</span>
         </p>
 
         {/* --------------------- the window, or the calm "logged only" note */}
         {estimate.log_only ? (
-          <p className="mt-4 flex items-start gap-2 rounded-input bg-fill p-3 text-small text-ink2">
+          <p className="mt-4 flex items-start gap-2 rounded-md bg-muted p-3 text-callout text-muted-foreground">
             <Info size={18} className="mt-0.5 shrink-0" aria-hidden />
             <span>Logged only. A hairline crack like this is watched, not escalated, so no alert goes out.</span>
           </p>
@@ -130,7 +130,7 @@ export function EstimateCard({
           <div className="mt-5">
             <WindowBar geometry={geometry} simNow={simNow} severity={shownSeverity} />
 
-            <dl className="mt-4 space-y-2 text-small">
+            <dl className="mt-4 space-y-2 text-callout">
               {nextPending && now !== null && (
                 <Countdown
                   label={`Next: ${ALERT_META[nextPending.kind].label.toLowerCase()}`}
@@ -139,13 +139,13 @@ export function EstimateCard({
               )}
               {now !== null && <Countdown label="Window ends" ms={geometry.end - now} danger />}
             </dl>
-            <p className="mt-2 text-tiny text-ink2">Counted on the sim clock.</p>
+            <p className="mt-2 text-caption text-muted-foreground">Counted on the sim clock.</p>
           </div>
         ) : null}
 
         {/* ------------------------------------------------- size caveat */}
         {showCaveat && (
-          <p className="mt-4 flex items-start gap-2 rounded-input bg-fill p-3 text-small text-ink2">
+          <p className="mt-4 flex items-start gap-2 rounded-md bg-muted p-3 text-callout text-muted-foreground">
             <Ruler size={18} className="mt-0.5 shrink-0" aria-hidden />
             <span>Sizes are a guess: nothing of known size, like a kerb or a coin, was in view.</span>
           </p>
@@ -153,8 +153,8 @@ export function EstimateCard({
       </div>
 
       {/* --------------------------------------------------- the working */}
-      <details className="group border-t border-line">
-        <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-label text-ink focus-ring [&::-webkit-details-marker]:hidden">
+      <details className="group border-t border-border">
+        <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-body font-semibold text-foreground focus-ring [&::-webkit-details-marker]:hidden">
           How we worked this out
           <CaretDown
             size={18}
@@ -164,27 +164,27 @@ export function EstimateCard({
         </summary>
         <div className="space-y-4 px-4 pb-4">
           <div>
-            <p className="text-tiny text-ink2">Our rules, not the AI:</p>
-            <table className="num mt-1.5 w-full text-small">
+            <p className="text-caption text-muted-foreground">Our rules, not the AI:</p>
+            <table className="num mt-1.5 w-full text-callout">
               <tbody>
                 <tr>
-                  <td className="py-1 pr-3 text-ink2">
+                  <td className="py-1 pr-3 text-muted-foreground">
                     Base for {SEVERITY_META[estimate.severity].label.toLowerCase()} damage on a{' '}
                     {ASSET_LABEL[estimate.asset_type].toLowerCase()}
                   </td>
-                  <td className="whitespace-nowrap py-1 text-right text-ink">
+                  <td className="whitespace-nowrap py-1 text-right text-foreground">
                     {estimate.base_min_days}–{days(estimate.base_max_days)}
                   </td>
                 </tr>
                 {estimate.factors.map((f) => (
-                  <tr key={f.name} className="border-t border-line">
-                    <td className="py-1 pr-3 text-ink2">{f.why}</td>
-                    <td className="whitespace-nowrap py-1 text-right text-ink">× {f.multiplier.toFixed(2)}</td>
+                  <tr key={f.name} className="border-t border-border">
+                    <td className="py-1 pr-3 text-muted-foreground">{f.why}</td>
+                    <td className="whitespace-nowrap py-1 text-right text-foreground">× {f.multiplier.toFixed(2)}</td>
                   </tr>
                 ))}
-                <tr className="border-t-1.5 border-ink">
-                  <td className="py-1 pr-3 font-semibold text-ink">Window (estimate)</td>
-                  <td className="whitespace-nowrap py-1 text-right font-semibold text-ink">
+                <tr className="border-t-1.5 border-foreground">
+                  <td className="py-1 pr-3 font-semibold text-foreground">Window (estimate)</td>
+                  <td className="whitespace-nowrap py-1 text-right font-semibold text-foreground">
                     {estimate.window_min_days}–{days(estimate.window_max_days)}
                   </td>
                 </tr>
@@ -194,8 +194,8 @@ export function EstimateCard({
 
           {estimate.reasons.length > 0 && (
             <div>
-              <p className="text-tiny text-ink2">The rules that fired:</p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-small text-ink2">
+              <p className="text-caption text-muted-foreground">The rules that fired:</p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-callout text-muted-foreground">
                 {estimate.reasons.map((r, i) => (
                   <li key={`${i}-${r.slice(0, 16)}`}>{r}</li>
                 ))}
@@ -205,8 +205,8 @@ export function EstimateCard({
 
           {grader && grader.reasons.length > 0 && (
             <div>
-              <p className="text-tiny text-ink2">What the grader saw:</p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-small text-ink2">
+              <p className="text-caption text-muted-foreground">What the grader saw:</p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-callout text-muted-foreground">
                 {grader.reasons.map((r, i) => (
                   <li key={`${i}-${r.slice(0, 16)}`}>{r}</li>
                 ))}
@@ -223,11 +223,11 @@ function Countdown({ label, ms, danger }: { label: string; ms: number; danger?: 
   const over = ms <= 0
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="flex items-center gap-1.5 text-ink2">
+      <dt className="flex items-center gap-1.5 text-muted-foreground">
         <ClockCountdown size={16} className="shrink-0 self-center" aria-hidden />
         {label}
       </dt>
-      <dd className={cn('num text-right font-semibold', over && danger ? 'text-danger' : 'text-ink')}>
+      <dd className={cn('num text-right font-semibold', over && danger ? 'text-destructive' : 'text-foreground')}>
         {over ? (danger ? `Overdue by ${formatSimDuration(-ms)}` : 'Due now') : `in ${formatSimDuration(ms)}`}
       </dd>
     </div>

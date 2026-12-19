@@ -51,7 +51,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { Button, Chip, ErrorState, IconButton, LinkButton, SectionTitle, Skeleton, LoadingGroup } from '../../components/bits'
+import { Button, Chip, ErrorState, IconButton, LinkButton, SectionTitle, Skeleton, LoadingGroup } from '../../components/monitor/ui'
 import { Sheet } from '../../components/Sheet'
 import { Screen, useDocumentTitle } from '../../components/shell'
 import { CameraPane, HudChip } from '../../components/monitor/CameraPane'
@@ -758,9 +758,9 @@ export function WatchScreen() {
   if (monitorError) {
     cover = (
       <div role="alert" className="flex flex-col items-center gap-3">
-        <WarningCircle size={32} weight="fill" className="text-yellow" aria-hidden />
-        <p className="text-label text-on-media">Couldn't start a watch</p>
-        <p className="max-w-prose text-small text-on-media/80">{monitorError}</p>
+        <WarningCircle size={32} weight="fill" className="text-accent" aria-hidden />
+        <p className="text-body font-semibold text-on-media">Couldn't start a watch</p>
+        <p className="max-w-prose text-callout text-on-media/80">{monitorError}</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button size="sm" full={false} onClick={() => setMonitorAttempt((n) => n + 1)}>
             Try again
@@ -777,7 +777,7 @@ export function WatchScreen() {
     cover = (
       <div role="status" className="flex flex-col items-center gap-3">
         <CircleNotch size={28} className="animate-spin text-on-media/80" aria-hidden />
-        <p className="text-small text-on-media/80">Connecting to the server…</p>
+        <p className="text-callout text-on-media/80">Connecting to the server…</p>
       </div>
     )
   } else if (mode === 'live' && !still) {
@@ -785,8 +785,8 @@ export function WatchScreen() {
       cover = (
         <div className="flex flex-col items-center gap-2">
           <VideoCameraSlash size={32} className="text-on-media/80" aria-hidden />
-          <p className="text-label text-on-media">Watching is stopped</p>
-          <p className="max-w-prose text-small text-on-media/80">
+          <p className="text-body font-semibold text-on-media">Watching is stopped</p>
+          <p className="max-w-prose text-callout text-on-media/80">
             The camera is off and no frames are sent. Tap Watch below to start again.
           </p>
         </div>
@@ -795,9 +795,9 @@ export function WatchScreen() {
       const canRetry = camProblem === 'denied' || camProblem === 'busy' || camProblem === 'other'
       cover = (
         <div role="alert" className="flex flex-col items-center gap-3">
-          <VideoCameraSlash size={32} className="text-yellow" aria-hidden />
-          <p className="text-label text-on-media">{CAM_TITLE[camProblem]}</p>
-          <p className="max-w-prose text-small text-on-media/80">{cam.error}</p>
+          <VideoCameraSlash size={32} className="text-accent" aria-hidden />
+          <p className="text-body font-semibold text-on-media">{CAM_TITLE[camProblem]}</p>
+          <p className="max-w-prose text-callout text-on-media/80">{cam.error}</p>
           <div className="flex flex-wrap justify-center gap-2">
             {canRetry && (
               <Button size="sm" full={false} onClick={cam.retry}>
@@ -814,7 +814,7 @@ export function WatchScreen() {
       cover = (
         <div role="status" className="flex flex-col items-center gap-3">
           <Camera size={32} className="text-on-media/80" aria-hidden />
-          <p className="text-small text-on-media/80">Starting the camera…</p>
+          <p className="text-callout text-on-media/80">Starting the camera…</p>
         </div>
       )
     }
@@ -822,8 +822,8 @@ export function WatchScreen() {
     cover = (
       <div className="flex flex-col items-center gap-2">
         <Images size={32} className="text-on-media/80" aria-hidden />
-        <p className="text-label text-on-media">Pick a sample photo</p>
-        <p className="max-w-prose text-small text-on-media/80">
+        <p className="text-body font-semibold text-on-media">Pick a sample photo</p>
+        <p className="max-w-prose text-callout text-on-media/80">
           Tap one of the photos below. It goes through the same pipeline as a camera frame.
         </p>
       </div>
@@ -858,7 +858,7 @@ export function WatchScreen() {
             aria-hidden
             className={cn(
               'size-2 rounded-full',
-              dotLive ? 'bg-danger' : liveTag === 'STOPPED' ? 'bg-on-media/50' : 'bg-yellow',
+              dotLive ? 'bg-destructive' : liveTag === 'STOPPED' ? 'bg-on-media/50' : 'bg-accent',
               dotLive && !reduce && 'animate-pulsedot',
             )}
           />
@@ -894,7 +894,7 @@ export function WatchScreen() {
       type="button"
       onClick={() => setClockOpen(true)}
       aria-label={`Sim clock: ${simNowText}, ${paused ? 'paused' : speedShort(clock.clock?.speed ?? 1)}. Change`}
-      className="flex min-h-tap flex-col items-end justify-center rounded-input bg-media/75 px-2.5 py-1 text-right outline-none press focus-ring-media"
+      className="flex min-h-tap flex-col items-end justify-center rounded-md bg-media/75 px-2.5 py-1 text-right outline-none press focus-ring-media"
     >
       <span className="num text-caption text-on-media">{simNowText}</span>
       <span className="inline-flex items-center gap-1 text-caption font-normal text-on-media/80">
@@ -910,7 +910,7 @@ export function WatchScreen() {
       <button
         type="button"
         onClick={() => setStill(null)}
-        className="inline-flex min-h-tap items-center gap-1.5 rounded-full bg-media/75 px-3 text-label text-on-media outline-none press focus-ring-media"
+        className="inline-flex min-h-tap items-center gap-1.5 rounded-full bg-media/75 px-3 text-body font-semibold text-on-media outline-none press focus-ring-media"
       >
         <X size={16} aria-hidden />
         Back to live view
@@ -1111,7 +1111,7 @@ export function WatchScreen() {
       they do not say where in the picture it is.
       {models && !models.available && (
         <span className="mt-1 flex items-center gap-1.5 font-semibold text-on-media">
-          <WarningCircle size={16} weight="fill" className="shrink-0 text-yellow" aria-hidden />
+          <WarningCircle size={16} weight="fill" className="shrink-0 text-accent" aria-hidden />
           The server has no AI key, so nothing is analysed.
         </span>
       )}
@@ -1120,12 +1120,12 @@ export function WatchScreen() {
 
   const pipelineFooter =
     mode === 'live' ? (
-      <p className="num text-tiny text-on-media/80">
+      <p className="num text-caption text-on-media/80">
         {frameCostStory(sampler)}
         {monitor ? ` · ${plural(monitor.frames_screened, 'frame')} screened on this watch` : ''}
       </p>
     ) : (
-      <p className="num text-tiny text-on-media/80">
+      <p className="num text-caption text-on-media/80">
         Samples skip the screener and go straight to the grader.
         {monitor ? ` ${plural(monitor.grades_run, 'grade')} run on this watch.` : ''}
       </p>
@@ -1136,7 +1136,7 @@ export function WatchScreen() {
   /* -------------------------------------------------------------- render */
 
   return (
-    <Screen className="bg-bg">
+    <Screen className="bg-background">
       {/* screen-reader announcements */}
       <p className="sr-only" aria-live="polite" aria-atomic>
         {said}
@@ -1177,16 +1177,16 @@ export function WatchScreen() {
       />
 
       {/* =============================================== the console (media) */}
-      <div className="bg-media text-on-media">
+      <div className="bg-media pb-4 text-on-media">
         <header className="flex items-center gap-2 px-3 pb-2 safe-top">
           <IconButton tone="media" label="Go back" onClick={() => navigate(home)}>
             <CaretLeft size={24} weight="bold" aria-hidden />
           </IconButton>
-          <h1 className="min-w-0 flex-1 truncate text-section text-on-media outline-none">Live watch</h1>
+          <h1 className="min-w-0 flex-1 truncate text-heading text-on-media outline-none">Live watch</h1>
           {dashboardTo && (
             <Link
               to={dashboardTo}
-              className="inline-flex min-h-tap shrink-0 items-center gap-1.5 rounded-full bg-on-media/10 px-3.5 text-label text-on-media outline-none press focus-ring-media hover:bg-on-media/20"
+              className="inline-flex min-h-tap shrink-0 items-center gap-1.5 rounded-full bg-on-media/10 px-3.5 text-body font-semibold text-on-media outline-none press focus-ring-media hover:bg-on-media/20"
             >
               <ChartBar size={18} aria-hidden />
               Dashboard
@@ -1231,7 +1231,7 @@ export function WatchScreen() {
       </div>
 
       {/* ===================================================== paper section */}
-      <div className="space-y-8 px-screen pb-8 pt-6">
+      <div className="relative -mt-4 space-y-8 rounded-t-xl bg-background px-screen pb-8 pt-6">
         <section aria-labelledby="window-title">
           <SectionTitle id="window-title">Repair window</SectionTitle>
           <EstimateCard
@@ -1256,8 +1256,8 @@ export function WatchScreen() {
             />
           ) : !detail && !monitorError ? (
             <LoadingGroup label="Loading the alerts" className="space-y-2">
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full bg-card" />
+              <Skeleton className="h-14 w-full bg-card" />
             </LoadingGroup>
           ) : (
             <NotificationLog
@@ -1275,7 +1275,7 @@ export function WatchScreen() {
           {dashboardTo && (
             <Link
               to={dashboardTo}
-              className="mt-2 inline-flex min-h-tap items-center gap-1.5 rounded-tag font-semibold text-primary outline-none press focus-ring hover:underline"
+              className="mt-2 inline-flex min-h-tap items-center gap-1.5 rounded-sm font-semibold text-foreground outline-none press focus-ring hover:underline"
             >
               The full schedule and log
               <ArrowRight size={16} aria-hidden />
@@ -1285,7 +1285,7 @@ export function WatchScreen() {
 
         <section ref={proofSection} aria-labelledby="proof-title" className="scroll-mt-4">
           <SectionTitle id="proof-title">Repair proof</SectionTitle>
-          <p className="mb-4 max-w-prose text-small text-ink2">
+          <p className="mb-4 max-w-prose text-callout text-muted-foreground">
             Reminders stop only when a repair photo passes a before/after check against the damage
             photo.
             {mode === 'demo' && ' In the demo, tap a Proof sample above.'}
@@ -1322,7 +1322,7 @@ export function WatchScreen() {
       </div>
 
       {/* ================================================ the dock (sticky) */}
-      <div className="sticky bottom-0 z-sticky mt-auto border-t border-on-media/15 bg-media px-screen pt-2 text-on-media safe-bottom">
+      <div className="sticky bottom-0 z-sticky mt-auto rounded-t-xl bg-media px-screen pt-3 text-on-media shadow-overlay safe-bottom">
         <div className="grid grid-cols-3 items-center">
           {/* live <-> demo */}
           <div role="group" aria-label="What to watch" className="flex justify-self-start rounded-full bg-on-media/10 p-1">
@@ -1444,7 +1444,7 @@ export function WatchScreen() {
             </Chip>
           ))}
         </div>
-        <p className="px-screen pb-2 pt-3 text-small text-ink2">
+        <p className="px-screen pb-2 pt-3 text-callout text-muted-foreground">
           Changing it starts a separate watch, so one spot is never mislabelled.
         </p>
       </Sheet>

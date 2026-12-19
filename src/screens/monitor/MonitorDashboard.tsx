@@ -23,13 +23,14 @@
  * POLL_MS below.
  */
 
-import { ArrowClockwise, CircleNotch, Ruler, VideoCamera } from '@phosphor-icons/react'
+import { ArrowClockwise, Ruler, VideoCamera } from '@phosphor-icons/react'
 import { useReducedMotion } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import {
+  Button,
   Chip,
   EmptyState,
   ErrorState,
@@ -37,14 +38,15 @@ import {
   LoadingGroup,
   SectionTitle,
   Skeleton,
-} from '../../components/bits'
+} from '../../components/monitor/ui'
 import { CctvIdleIllustration } from '../../components/illustrations'
 import { EstimateCard } from '../../components/monitor/EstimateCard'
 import { NotificationLog, sentAlerts } from '../../components/monitor/NotificationLog'
 import { ProofVerdict } from '../../components/monitor/ProofPanel'
 import { ReminderTimeline } from '../../components/monitor/ReminderTimeline'
 import { SeverityBadge } from '../../components/monitor/SeverityBadge'
-import { AppBar, Screen } from '../../components/shell'
+import { FlowHeader } from '../../components/citizen/blocks'
+import { Screen } from '../../components/shell'
 import { ApiError } from '../../lib/api'
 import {
   ASSET_LABEL,
@@ -277,16 +279,19 @@ export function MonitorDashboard() {
 
         {/* ------------------------------------------------- the summary */}
         <div>
+          {monitor && (
+            <p className="mb-2 text-title text-foreground">{monitor.label || ASSET_LABEL[monitor.asset_type]}</p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <SeverityBadge severity={monitor?.severity ?? null} />
             {monitor && (
-              <span className="inline-flex items-center rounded-full bg-fill px-3 py-1.5 text-label text-ink">
+              <span className="inline-flex h-8 items-center rounded-full bg-card px-3 text-callout font-medium text-foreground">
                 {STATUS_WORD[monitor.status]}
               </span>
             )}
           </div>
           {monitor && (
-            <p className="mt-2 text-small text-ink2">
+            <p className="mt-2 text-callout text-muted-foreground">
               {ASSET_LABEL[monitor.asset_type]} · {monitor.mode === 'demo' ? 'Demo' : 'Live camera'} · watching since{' '}
               <span className="num">
                 {new Date(monitor.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
@@ -298,6 +303,20 @@ export function MonitorDashboard() {
             <Chip onClick={() => jump(remindersRef)}>Reminders</Chip>
             <Chip onClick={() => jump(logRef)}>Sent log</Chip>
           </nav>
+          {monitor && (
+            <Button
+              variant="secondary"
+              className="mt-3"
+              onClick={() => {
+                haptic(8)
+                void checkNow()
+              }}
+              loading={checking}
+              icon={<ArrowClockwise size={18} aria-hidden />}
+            >
+              Send what's due
+            </Button>
+          )}
         </div>
 
         {/* -------------------------------------- the window and countdowns */}
@@ -314,7 +333,7 @@ export function MonitorDashboard() {
         </section>
 
         {/* ------------------------------------------------- the numbers */}
-        <dl className="card grid grid-cols-3 divide-x divide-line">
+        <dl className="rounded-lg bg-card grid grid-cols-3 divide-x divide-border">
           <Stat label="Frames screened" value={monitor?.frames_screened ?? 0} />
           <Stat label="Grades run" value={monitor?.grades_run ?? 0} />
           <Stat label="Alerts sent" value={sentCount} />
@@ -328,16 +347,16 @@ export function MonitorDashboard() {
               <img
                 src={lastImage.image_url}
                 alt={`The last picture the AI looked at: ${SOURCE_WORD[lastImage.source].toLowerCase()}`}
-                className="aspect-photo w-full rounded-card border border-line bg-media object-contain"
+                className="aspect-photo w-full rounded-lg bg-media object-contain"
               />
-              <figcaption className="mt-2 text-tiny text-ink2">
+              <figcaption className="mt-2 text-caption text-muted-foreground">
                 {SOURCE_WORD[lastImage.source]} ·{' '}
                 <span className="num">{simStamp(lastImage.sim_time)}</span> on the sim clock
               </figcaption>
             </figure>
           ) : (
-            <div className="grid aspect-photo place-items-center rounded-card bg-media px-8 text-center">
-              <p className="text-small text-on-media/80">No picture yet. The camera has not sent a frame with damage in it.</p>
+            <div className="grid aspect-photo place-items-center rounded-lg bg-media px-8 text-center">
+              <p className="text-callout text-on-media/80">No picture yet. The camera has not sent a frame with damage in it.</p>
             </div>
           )}
           <LinkButton
@@ -354,8 +373,8 @@ export function MonitorDashboard() {
         <section aria-labelledby="dash-analysis">
           <SectionTitle id="dash-analysis">Latest analysis</SectionTitle>
           {grader ? (
-            <div className="card p-4">
-              <p className="text-tiny text-ink2">
+            <div className="rounded-lg bg-card p-4">
+              <p className="text-caption text-muted-foreground">
                 Measured by the grader{lastGraded ? ` ${timeAgo(lastGraded.created_at)}` : ''},{' '}
                 <span className="num">{Math.round(grader.confidence * 100)}%</span> confident
               </p>
@@ -370,14 +389,14 @@ export function MonitorDashboard() {
 
               {/* The honesty caveat the contract insists on (section 4.2). */}
               {!grader.size_reference_available && (
-                <p className="mt-4 flex items-start gap-2 rounded-input bg-fill p-3 text-small text-ink2">
+                <p className="mt-4 flex items-start gap-2 rounded-md bg-muted p-3 text-callout text-muted-foreground">
                   <Ruler size={18} className="mt-0.5 shrink-0" aria-hidden />
                   <span>Sizes are a guess: nothing of known size, like a kerb or a coin, was in view.</span>
                 </p>
               )}
 
               {grader.reasons.length > 0 && (
-                <ul className="mt-4 list-disc space-y-1.5 border-t border-line pl-5 pt-3 text-small text-ink2">
+                <ul className="mt-4 list-disc space-y-1.5 border-t border-border pl-5 pt-3 text-callout text-muted-foreground">
                   {grader.reasons.map((r, i) => (
                     <li key={`${i}-${r.slice(0, 12)}`}>{r}</li>
                   ))}
@@ -385,7 +404,7 @@ export function MonitorDashboard() {
               )}
             </div>
           ) : (
-            <p className="rounded-card border border-dashed border-line2 p-4 text-small text-ink2">
+            <p className="rounded-lg border border-dashed border-border-strong bg-card p-4 text-callout text-muted-foreground">
               Nothing has been graded yet. The expensive model only runs once the cheap one finds damage,
               or when you send a full photo or a sample.
             </p>
@@ -397,7 +416,7 @@ export function MonitorDashboard() {
           <section aria-labelledby="dash-proof">
             <SectionTitle id="dash-proof">Repair check</SectionTitle>
             <ProofVerdict outcome={lastProof} />
-            <p className="num mt-2 text-tiny text-ink2">Checked {simStamp(lastProof.at)} on the sim clock</p>
+            <p className="num mt-2 text-caption text-muted-foreground">Checked {simStamp(lastProof.at)} on the sim clock</p>
           </section>
         )}
 
@@ -421,32 +440,8 @@ export function MonitorDashboard() {
   }
 
   return (
-    <Screen>
-      <AppBar
-        title="Monitoring"
-        subtitle={monitor ? monitor.label || ASSET_LABEL[monitor.asset_type] : loading ? 'Loading…' : undefined}
-        back
-        onBack={() => navigate(watchHref)}
-        right={
-          monitor ? (
-            <Chip
-              onClick={() => {
-                haptic(8)
-                void checkNow()
-              }}
-              icon={
-                checking ? (
-                  <CircleNotch size={16} className="animate-spin" aria-hidden />
-                ) : (
-                  <ArrowClockwise size={16} aria-hidden />
-                )
-              }
-            >
-              Send what's due
-            </Chip>
-          ) : undefined
-        }
-      />
+    <Screen className="bg-background">
+      <FlowHeader title="Monitoring" onBack={() => navigate(watchHref)} />
 
       <div className="px-screen pb-10 pt-2">{body}</div>
     </Screen>
@@ -456,9 +451,9 @@ export function MonitorDashboard() {
 /** One number in the stat strip. Value first visually, label first for readers. */
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex min-w-0 flex-col-reverse justify-end gap-1 px-3 py-3">
-      <dt className="text-tiny text-ink2">{label}</dt>
-      <dd className="num truncate text-section text-ink">{value.toLocaleString()}</dd>
+    <div className="flex min-w-0 flex-col-reverse justify-end gap-1 px-4 py-4">
+      <dt className="text-caption text-muted-foreground">{label}</dt>
+      <dd className="num truncate text-display text-foreground">{value.toLocaleString()}</dd>
     </div>
   )
 }
@@ -467,8 +462,8 @@ function Stat({ label, value }: { label: string; value: number }) {
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-tiny text-ink2">{label}</dt>
-      <dd className="num break-words text-label text-ink">{value}</dd>
+      <dt className="text-caption text-muted-foreground">{label}</dt>
+      <dd className="num break-words text-body font-semibold text-foreground">{value}</dd>
     </div>
   )
 }
@@ -479,29 +474,29 @@ function DashboardSkeleton() {
     <LoadingGroup label="Loading this watch" className="space-y-8">
       <div className="space-y-3">
         <div className="flex gap-2">
-          <Skeleton className="h-9 w-28 rounded-full" />
-          <Skeleton className="h-9 w-32 rounded-full" />
+          <Skeleton className="bg-card h-9 w-28 rounded-full" />
+          <Skeleton className="bg-card h-9 w-32 rounded-full" />
         </div>
-        <Skeleton className="h-4 w-3/5" />
+        <Skeleton className="bg-card h-4 w-3/5" />
         <div className="flex gap-2">
-          <Skeleton className="h-11 w-32 rounded-full" />
-          <Skeleton className="h-11 w-28 rounded-full" />
-          <Skeleton className="h-11 w-24 rounded-full" />
+          <Skeleton className="bg-card h-11 w-32 rounded-full" />
+          <Skeleton className="bg-card h-11 w-28 rounded-full" />
+          <Skeleton className="bg-card h-11 w-24 rounded-full" />
         </div>
       </div>
       <div className="space-y-3">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-56 w-full rounded-card" />
+        <Skeleton className="bg-card h-6 w-40" />
+        <Skeleton className="bg-card h-56 w-full rounded-lg" />
       </div>
-      <Skeleton className="h-20 w-full rounded-card" />
+      <Skeleton className="bg-card h-20 w-full rounded-lg" />
       <div className="space-y-3">
-        <Skeleton className="h-6 w-28" />
-        <Skeleton className="aspect-photo w-full rounded-card" />
+        <Skeleton className="bg-card h-6 w-28" />
+        <Skeleton className="bg-card aspect-photo w-full rounded-lg" />
       </div>
       <div className="space-y-3">
-        <Skeleton className="h-6 w-36" />
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
+        <Skeleton className="bg-card h-6 w-36" />
+        <Skeleton className="bg-card h-16 w-full" />
+        <Skeleton className="bg-card h-16 w-full" />
       </div>
     </LoadingGroup>
   )

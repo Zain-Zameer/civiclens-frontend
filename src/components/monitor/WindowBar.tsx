@@ -72,7 +72,7 @@ export function WindowBar({
   const now = simNow?.getTime() ?? geometry.start
   const nowPct = pct(geometry, now)
   const earliestPct = pct(geometry, geometry.earliest)
-  const fill = severity ? damageClasses(severity).solidBg : 'bg-ink2'
+  const fill = severity ? damageClasses(severity).solidBg : 'bg-muted-foreground'
   const over = now > geometry.end
 
   const summary = [
@@ -85,11 +85,11 @@ export function WindowBar({
 
   return (
     <div role="img" aria-label={summary}>
-      <div className="relative h-3 w-full rounded-full bg-fill">
+      <div className="relative h-3 w-full rounded-full bg-muted">
         {/* earliest .. latest: the stretch where it could plausibly need fixing */}
         <span
           aria-hidden
-          className="absolute inset-y-0 right-0 rounded-r-full bg-ink/10"
+          className="absolute inset-y-0 right-0 rounded-r-full bg-foreground/10"
           style={{ left: `${earliestPct}%` }}
         />
         {/* time already gone */}
@@ -105,7 +105,7 @@ export function WindowBar({
             aria-hidden
             className={cn(
               'absolute -top-1 -bottom-1 -ml-px w-0.5 rounded-full',
-              now >= t.at ? 'bg-ink' : 'bg-line2',
+              now >= t.at ? 'bg-foreground' : 'bg-border-strong',
             )}
             style={{ left: `${pct(geometry, t.at)}%` }}
           />
@@ -113,12 +113,12 @@ export function WindowBar({
         {/* now: the one spot of yellow, ringed in ink so it never relies on colour */}
         <span
           aria-hidden
-          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-yellow transition-all duration-slow ease-out"
+          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-accent transition-all duration-slow ease-out"
           style={{ left: `${nowPct}%` }}
         />
       </div>
 
-      <div aria-hidden className="relative mt-2 h-4 text-caption text-ink2">
+      <div aria-hidden className="relative mt-2 h-4 text-caption text-muted-foreground">
         <span className="absolute left-0">Found</span>
         {geometry.ticks.map((t) => {
           const p = pct(geometry, t.at)

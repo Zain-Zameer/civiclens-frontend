@@ -16,7 +16,7 @@
 
 import { BellRinging, Check } from '@phosphor-icons/react'
 
-import { EmptyState } from '../bits'
+import { EmptyState } from './ui'
 import { ALERT_META, simStamp, type MonitorAlert } from '../../lib/monitoring'
 import { cn } from '../../lib/ui'
 
@@ -62,7 +62,7 @@ export function ReminderTimeline({
   const nowIndex = simNow ? rows.findIndex((a) => new Date(a.due_at).getTime() > simNow.getTime()) : -1
 
   return (
-    <ol>
+    <ol className="rounded-lg bg-card p-5">
       {rows.map((alert, i) => {
         const state = stateOf(alert, simNow)
         const last = i === rows.length - 1 && nowIndex !== -1
@@ -77,7 +77,7 @@ export function ReminderTimeline({
                   aria-hidden
                   className={cn(
                     'absolute bottom-0 left-3 top-7 -ml-px w-0.5 transition-colors duration-base ease-out',
-                    state === 'sent' ? 'bg-primary' : 'bg-line',
+                    state === 'sent' ? 'bg-primary' : 'bg-border',
                   )}
                 />
               )}
@@ -86,29 +86,29 @@ export function ReminderTimeline({
                 aria-hidden
                 className={cn(
                   'relative z-raised mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors duration-base ease-out',
-                  state === 'sent' && 'border-primary bg-primary text-on-primary',
-                  state === 'pending' && 'border-line2 bg-surface',
-                  state === 'due' && 'border-danger bg-danger text-on-danger',
-                  state === 'cancelled' && 'border-line2 bg-fill',
+                  state === 'sent' && 'border-foreground bg-primary text-primary-foreground',
+                  state === 'pending' && 'border-border-strong bg-card',
+                  state === 'due' && 'border-destructive bg-destructive text-destructive-foreground',
+                  state === 'cancelled' && 'border-border-strong bg-muted',
                 )}
               >
                 {state === 'sent' && <Check size={13} weight="bold" />}
-                {state === 'due' && <span className="size-2 rounded-full bg-on-danger" />}
+                {state === 'due' && <span className="size-2 rounded-full bg-destructive-foreground" />}
               </span>
 
               <div className="min-w-0 flex-1">
                 <p
                   className={cn(
-                    'text-label',
-                    state === 'cancelled' ? 'text-ink2 line-through' : 'text-ink',
+                    'text-body font-semibold',
+                    state === 'cancelled' ? 'text-muted-foreground line-through' : 'text-foreground',
                   )}
                 >
                   {ALERT_META[alert.kind].label}
                 </p>
-                <p className={cn('num mt-0.5 text-small', state === 'due' ? 'text-danger' : 'text-ink2')}>
+                <p className={cn('num mt-0.5 text-callout', state === 'due' ? 'text-destructive' : 'text-muted-foreground')}>
                   {simStamp(alert.due_at)}
                 </p>
-                <p className="mt-0.5 text-tiny text-ink2">{STATE_WORD[state]}</p>
+                <p className="mt-0.5 text-caption text-muted-foreground">{STATE_WORD[state]}</p>
               </div>
             </div>
           </li>
@@ -130,13 +130,13 @@ function NowLine({ simNow }: { simNow: Date }) {
     <div className="relative mb-5 flex items-center gap-3">
       <span
         aria-hidden
-        className="relative z-raised grid size-6 shrink-0 place-items-center rounded-full border-2 border-ink bg-surface"
+        className="relative z-raised grid size-6 shrink-0 place-items-center rounded-full border-2 border-foreground bg-card"
       >
-        <span className="size-2.5 rounded-full bg-yellow" />
+        <span className="size-2.5 rounded-full bg-accent" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="num text-tiny font-semibold text-ink">Now: {simStamp(simNow.toISOString())}</p>
-        <div aria-hidden className="mt-1 border-t-2 border-dashed border-yellow" />
+        <p className="num text-caption font-semibold text-foreground">Now: {simStamp(simNow.toISOString())}</p>
+        <div aria-hidden className="mt-1 border-t-2 border-dashed border-accent" />
       </div>
     </div>
   )

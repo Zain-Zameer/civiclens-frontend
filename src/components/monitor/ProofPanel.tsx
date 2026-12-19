@@ -31,7 +31,7 @@ function yesNo(v: boolean | undefined): string {
 export function ProofChecking({ before, after }: { before: string | null; after: string | null }) {
   if (before && after) return <CompareScan before={before} after={after} />
   return (
-    <p role="status" className="rounded-input bg-fill p-3 text-small text-ink2">
+    <p role="status" className="rounded-md bg-muted p-3 text-callout text-muted-foreground">
       Comparing the repair photo with the damage photo…
     </p>
   )
@@ -55,50 +55,50 @@ export function ProofVerdict({ outcome, headingLevel = 'h3' }: { outcome: ProofO
         <img
           src={outcome.after}
           alt="The repair photo"
-          className="aspect-photo w-full rounded-card border border-line bg-media object-cover"
+          className="aspect-photo w-full rounded-lg border border-border bg-media object-cover"
         />
       ) : null}
 
       <div
         className={cn(
-          'flex items-start gap-3 rounded-card border p-4',
-          outcome.passed ? 'border-primary bg-primary-tint' : 'border-danger bg-danger-tint',
+          'flex items-start gap-3 rounded-lg border p-4',
+          outcome.passed ? 'border-foreground bg-muted' : 'border-destructive bg-severity-dangerous-tint',
         )}
       >
         {outcome.passed ? (
-          <SealCheck size={24} weight="fill" className="mt-0.5 shrink-0 text-primary" aria-hidden />
+          <SealCheck size={24} weight="fill" className="mt-0.5 shrink-0 text-foreground" aria-hidden />
         ) : (
-          <XCircle size={24} weight="fill" className="mt-0.5 shrink-0 text-danger" aria-hidden />
+          <XCircle size={24} weight="fill" className="mt-0.5 shrink-0 text-destructive" aria-hidden />
         )}
         <div className="min-w-0 flex-1">
-          <H className="text-label text-ink">
+          <H className="text-body font-semibold text-foreground">
             {outcome.passed ? 'Repair verified' : 'Repair not verified'}
           </H>
-          <p className="mt-0.5 text-small text-ink2">
+          <p className="mt-0.5 text-callout text-muted-foreground">
             {outcome.passed
               ? 'The reminders stop here.'
               : 'The issue stays open, so the reminders carry on.'}
           </p>
           {v ? (
             <>
-              <dl className="num mt-3 grid grid-cols-3 gap-2 text-small">
+              <dl className="num mt-3 grid grid-cols-3 gap-2 text-callout">
                 <div>
-                  <dt className="text-tiny text-ink2">Same place</dt>
-                  <dd className="font-semibold text-ink">{yesNo(v.same_location)}</dd>
+                  <dt className="text-caption text-muted-foreground">Same place</dt>
+                  <dd className="font-semibold text-foreground">{yesNo(v.same_location)}</dd>
                 </div>
                 <div>
-                  <dt className="text-tiny text-ink2">Repaired</dt>
-                  <dd className="font-semibold text-ink">{yesNo(v.repaired)}</dd>
+                  <dt className="text-caption text-muted-foreground">Repaired</dt>
+                  <dd className="font-semibold text-foreground">{yesNo(v.repaired)}</dd>
                 </div>
                 <div>
-                  <dt className="text-tiny text-ink2">Confidence</dt>
-                  <dd className="font-semibold text-ink">{pct}%</dd>
+                  <dt className="text-caption text-muted-foreground">Confidence</dt>
+                  <dd className="font-semibold text-foreground">{pct}%</dd>
                 </div>
               </dl>
-              {v.notes && <p className="mt-3 text-small text-ink">“{v.notes}”</p>}
+              {v.notes && <p className="mt-3 text-callout text-foreground">“{v.notes}”</p>}
             </>
           ) : (
-            <p className="mt-2 text-small text-ink2">The model could not read the photo this time.</p>
+            <p className="mt-2 text-callout text-muted-foreground">The model could not read the photo this time.</p>
           )}
         </div>
       </div>

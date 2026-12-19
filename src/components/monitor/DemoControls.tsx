@@ -14,7 +14,7 @@
 
 import { CircleNotch, SealCheck } from '@phosphor-icons/react'
 
-import { ErrorState } from '../bits'
+import { ErrorState } from './ui'
 import { SEVERITY_META, type DamageSeverity, type MonitorSample } from '../../lib/monitoring'
 import { cn, haptic } from '../../lib/ui'
 import { SeverityBadge } from './SeverityBadge'
@@ -79,7 +79,7 @@ function Thumb({
   onPick: () => void
 }) {
   return (
-    <li className="w-24 shrink-0 snap-start">
+    <li className="w-36 shrink-0 snap-start">
       <button
         type="button"
         disabled={disabled}
@@ -90,12 +90,12 @@ function Thumb({
           haptic(10)
           onPick()
         }}
-        className="block w-full rounded-tag text-left outline-none press focus-ring-media disabled:cursor-not-allowed"
+        className="block w-full rounded-sm text-left outline-none press focus-ring-media disabled:cursor-not-allowed"
       >
         <span
           className={cn(
-            'relative block aspect-photo w-full overflow-hidden rounded-tag bg-on-media/10',
-            current && 'ring-2 ring-yellow ring-offset-2 ring-offset-media',
+            'relative block aspect-photo w-full overflow-hidden rounded-sm bg-on-media/10',
+            current && 'ring-2 ring-accent ring-offset-2 ring-offset-media',
           )}
         >
           <img src={sample.url} alt="" loading="lazy" className="size-full object-cover" draggable={false} />
@@ -165,10 +165,10 @@ export function SampleStrip({
   return (
     <section aria-labelledby="samples-title" className="border-b border-on-media/15 pb-4 pt-4">
       <div className="px-screen">
-        <h2 id="samples-title" className="text-label text-on-media">
+        <h2 id="samples-title" className="text-body font-semibold text-on-media">
           Demo samples
         </h2>
-        <p className="mt-0.5 text-tiny text-on-media/70">
+        <p className="mt-0.5 text-caption text-on-media/70">
           Tap in order: damage first, then the repair pair.
         </p>
       </div>
@@ -177,7 +177,7 @@ export function SampleStrip({
         <div role="status" className="mt-3 flex gap-3 overflow-hidden px-screen">
           <span className="sr-only">Loading the sample photos…</span>
           {[0, 1, 2, 3].map((i) => (
-            <span key={i} aria-hidden className="block aspect-photo w-24 shrink-0 rounded-tag bg-on-media/10" />
+            <span key={i} aria-hidden className="block aspect-photo w-36 shrink-0 rounded-sm bg-on-media/10" />
           ))}
         </div>
       ) : error ? (
@@ -190,7 +190,7 @@ export function SampleStrip({
           />
         </div>
       ) : samples.length === 0 ? (
-        <p className="mt-3 px-screen text-small text-on-media/80">
+        <p className="mt-3 px-screen text-callout text-on-media/80">
           The server has no sample photos bundled. Live camera mode still works.
         </p>
       ) : (
@@ -228,7 +228,7 @@ export function SampleStrip({
       )}
 
       {current && (
-        <p className="mt-2 max-w-prose px-screen text-tiny text-on-media/80" aria-hidden>
+        <p className="mt-2 max-w-prose px-screen text-caption text-on-media/80" aria-hidden>
           <span className="font-semibold text-on-media">Sample {current.step}.</span>{' '}
           {current.note}
         </p>

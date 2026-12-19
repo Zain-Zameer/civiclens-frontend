@@ -44,7 +44,7 @@ export function containRect(cw: number, ch: number, mw: number, mh: number): Rec
   }
 }
 
-const CORNER = 'absolute size-7 border-yellow'
+const CORNER = 'absolute size-7 border-accent'
 
 export function Reticle({
   rect,
@@ -75,15 +75,15 @@ export function Reticle({
         height: `${rect.height}%`,
       }}
     >
-      <span aria-hidden className={cn(CORNER, 'left-0 top-0 rounded-tl-tag border-l-3 border-t-3')} />
-      <span aria-hidden className={cn(CORNER, 'right-0 top-0 rounded-tr-tag border-r-3 border-t-3')} />
-      <span aria-hidden className={cn(CORNER, 'bottom-0 left-0 rounded-bl-tag border-b-3 border-l-3')} />
-      <span aria-hidden className={cn(CORNER, 'bottom-0 right-0 rounded-br-tag border-b-3 border-r-3')} />
+      <span aria-hidden className={cn(CORNER, 'left-0 top-0 rounded-tl-sm border-l-3 border-t-3')} />
+      <span aria-hidden className={cn(CORNER, 'right-0 top-0 rounded-tr-sm border-r-3 border-t-3')} />
+      <span aria-hidden className={cn(CORNER, 'bottom-0 left-0 rounded-bl-sm border-b-3 border-l-3')} />
+      <span aria-hidden className={cn(CORNER, 'bottom-0 right-0 rounded-br-sm border-b-3 border-r-3')} />
 
       {/* The scan line is a live status indicator, so it may loop. Under
           reduced motion it is not drawn at all; the HUD says "Analysing". */}
       {analysing && !reduceMotion && (
-        <span aria-hidden className="absolute inset-x-1 h-0.5 animate-sweep rounded-full bg-yellow" />
+        <span aria-hidden className="absolute inset-x-1 h-0.5 animate-sweep rounded-full bg-accent" />
       )}
 
       {children && (

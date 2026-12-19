@@ -11,7 +11,7 @@
 
 import { ArrowCounterClockwise, Clock, PaperPlaneTilt, Pause, Play } from '@phosphor-icons/react'
 
-import { Button } from '../bits'
+import { Button } from './ui'
 import { Sheet } from '../Sheet'
 import { simStamp } from '../../lib/monitoring'
 import type { SimClock } from '../../lib/simClock'
@@ -64,14 +64,14 @@ export function ClockSheet({
       <div className="space-y-6 px-screen pb-2 pt-2">
         {/* ------------------------------------------------ the readout */}
         <div className="flex items-center gap-3">
-          <span className="grid size-tap shrink-0 place-items-center rounded-full bg-fill text-ink" aria-hidden>
+          <span className="grid size-tap shrink-0 place-items-center rounded-full bg-muted text-foreground" aria-hidden>
             <Clock size={22} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="num text-section text-ink">
+            <p className="num text-heading text-foreground">
               {clock.simNow ? simStamp(clock.simNow.toISOString()) : 'Reading the clock…'}
             </p>
-            <p className="text-small text-ink2">
+            <p className="text-callout text-muted-foreground">
               {paused ? 'Paused' : `Running at ${speedShort(speed)}`}
             </p>
           </div>
@@ -85,7 +85,7 @@ export function ClockSheet({
             }}
             className={cn(
               'grid size-control shrink-0 place-items-center rounded-full press focus-ring',
-              paused ? 'bg-primary text-on-primary' : 'border-1.5 border-ink bg-surface text-ink',
+              paused ? 'bg-primary text-primary-foreground' : 'border-1.5 border-foreground bg-card text-foreground',
             )}
           >
             {paused ? <Play size={22} weight="fill" aria-hidden /> : <Pause size={22} weight="fill" aria-hidden />}
@@ -93,14 +93,14 @@ export function ClockSheet({
         </div>
 
         {clock.error && (
-          <p role="alert" className="rounded-input bg-danger-tint p-3 text-small text-ink">
+          <p role="alert" className="rounded-md bg-severity-dangerous-tint p-3 text-callout text-foreground">
             The demo clock could not be reached. Check the server, then try again.
           </p>
         )}
 
         {/* --------------------------------------------------- the speeds */}
         <div>
-          <h3 id="clock-speed" className="mb-2 text-label text-ink">
+          <h3 id="clock-speed" className="mb-2 text-body font-semibold text-foreground">
             Speed
           </h3>
           <div role="radiogroup" aria-labelledby="clock-speed" className="space-y-2">
@@ -117,22 +117,22 @@ export function ClockSheet({
                     void clock.setSpeed(s.value)
                   }}
                   className={cn(
-                    'flex min-h-control w-full items-center gap-3 rounded-input border-1.5 px-4 text-left press focus-ring',
-                    on ? 'border-primary bg-primary-tint' : 'border-line2 bg-surface hover:bg-fill',
+                    'flex min-h-control w-full items-center gap-3 rounded-md border-1.5 px-4 text-left press focus-ring',
+                    on ? 'border-foreground bg-muted' : 'border-border-strong bg-card hover:bg-muted',
                   )}
                 >
                   <span
                     aria-hidden
                     className={cn(
                       'grid size-5 shrink-0 place-items-center rounded-full border-1.5',
-                      on ? 'border-primary' : 'border-line2',
+                      on ? 'border-foreground' : 'border-border-strong',
                     )}
                   >
                     {on && <span className="size-2.5 rounded-full bg-primary" />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-label text-ink">{s.label}</span>
-                    <span className="block text-tiny text-ink2">
+                    <span className="block text-body font-semibold text-foreground">{s.label}</span>
+                    <span className="block text-caption text-muted-foreground">
                       A 6-month window takes {sixMonthsTakes(s.value)}
                     </span>
                   </span>
@@ -140,7 +140,7 @@ export function ClockSheet({
               )
             })}
           </div>
-          <p className="mt-3 text-small text-ink2">
+          <p className="mt-3 text-callout text-muted-foreground">
             Only damage ages faster. The camera still looks every few real seconds, because a phone
             camera cannot be sped up.
           </p>

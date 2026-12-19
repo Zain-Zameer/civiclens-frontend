@@ -167,8 +167,8 @@ export function HudChip({
     <span
       className={cn(
         'num inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 text-caption',
-        wrap ? 'rounded-input' : 'truncate whitespace-nowrap rounded-full',
-        tone === 'yellow' ? 'bg-yellow text-on-yellow' : 'bg-media/75 text-on-media',
+        wrap ? 'rounded-md' : 'truncate whitespace-nowrap rounded-full',
+        tone === 'yellow' ? 'bg-accent text-accent-foreground' : 'bg-media/75 text-on-media',
         className,
       )}
     >

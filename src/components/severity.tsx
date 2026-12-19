@@ -28,13 +28,18 @@ const DAMAGE_SHAPE: Record<DamageSeverity, SeverityShape> = {
   dangerous: 'octagon',
 }
 
-/** Tailwind class sets per damage level. Written out in full so Tailwind sees them. */
+/** Tailwind class sets per damage level (target.md §9: tint + ink + icon +
+ *  word). Written out in full so Tailwind sees them. */
 const DAMAGE_CLASS: Record<DamageSeverity, { badge: string; solidText: string; solidBg: string }> = {
-  minor: { badge: 'bg-dmg-minor-tint text-dmg-minor-ink', solidText: 'text-dmg-minor', solidBg: 'bg-dmg-minor' },
-  medium: { badge: 'bg-dmg-medium-tint text-dmg-medium-ink', solidText: 'text-dmg-medium', solidBg: 'bg-dmg-medium' },
-  severe: { badge: 'bg-dmg-severe-tint text-dmg-severe-ink', solidText: 'text-dmg-severe', solidBg: 'bg-dmg-severe' },
+  minor: { badge: 'bg-severity-minor-tint text-severity-minor', solidText: 'text-severity-minor', solidBg: 'bg-severity-minor' },
+  medium: { badge: 'bg-severity-medium-tint text-severity-medium', solidText: 'text-severity-medium', solidBg: 'bg-severity-medium' },
+  severe: { badge: 'bg-severity-severe-tint text-severity-severe', solidText: 'text-severity-severe', solidBg: 'bg-severity-severe' },
   // dangerous is the one solid badge: urgency is spent only where it is earned
-  dangerous: { badge: 'bg-dmg-dangerous text-on-danger', solidText: 'text-dmg-dangerous', solidBg: 'bg-dmg-dangerous' },
+  dangerous: {
+    badge: 'bg-severity-dangerous text-severity-dangerous-foreground',
+    solidText: 'text-severity-dangerous',
+    solidBg: 'bg-severity-dangerous',
+  },
 }
 
 const SEV_CLASS = {
@@ -81,15 +86,15 @@ export function SeverityBadge({
   emptyLabel?: string
 }) {
   const pad = {
-    sm: 'gap-1 px-2.5 py-1 text-caption',
-    md: 'gap-1.5 px-3 py-1.5 text-label',
-    lg: 'gap-2 px-4 py-2 text-section',
+    sm: 'h-6 gap-1 px-2.5 text-caption',
+    md: 'h-8 gap-1.5 px-3 text-callout',
+    lg: 'h-10 gap-2 px-4 text-body',
   }[size]
   const icon = size === 'sm' ? 14 : size === 'md' ? 18 : 22
 
   if (!severity) {
     return (
-      <span className={cn('inline-flex items-center rounded-full bg-fill font-semibold text-ink2', pad, className)}>
+      <span className={cn('inline-flex items-center rounded-full bg-muted font-medium text-muted-foreground', pad, className)}>
         <Info size={icon} aria-hidden />
         {emptyLabel}
       </span>
@@ -100,7 +105,7 @@ export function SeverityBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center whitespace-nowrap rounded-full font-semibold',
+        'inline-flex items-center whitespace-nowrap rounded-full font-medium',
         DAMAGE_CLASS[severity].badge,
         pad,
         className,

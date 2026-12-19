@@ -27,7 +27,7 @@ import {
 } from '@phosphor-icons/react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 
-import { EmptyState } from '../bits'
+import { EmptyState } from './ui'
 import { ALERT_META, formatSimDuration, simStamp, type AlertKind, type MonitorAlert } from '../../lib/monitoring'
 import { cn, dur, ease } from '../../lib/ui'
 import { SeverityBadge } from './SeverityBadge'
@@ -61,7 +61,7 @@ function KindIcon({ alert }: { alert: MonitorAlert }) {
       aria-hidden
       className={cn(
         'grid size-9 shrink-0 place-items-center rounded-full',
-        urgent ? 'bg-danger-tint text-danger' : good ? 'bg-primary-tint text-primary' : 'bg-fill text-ink',
+        urgent ? 'bg-severity-dangerous-tint text-destructive' : good ? 'bg-muted text-foreground' : 'bg-muted text-foreground',
       )}
     >
       <Ico size={20} weight={urgent ? 'fill' : 'regular'} />
@@ -92,9 +92,9 @@ export function NotificationLog({
 
   if (sent.length === 0) {
     return compact ? (
-      <div className="flex items-start gap-3 rounded-card border border-dashed border-line2 p-4">
-        <BellSimple size={22} className="mt-0.5 shrink-0 text-ink2" aria-hidden />
-        <p className="text-small text-ink2">
+      <div className="flex items-start gap-3 rounded-lg border border-dashed border-border-strong p-4">
+        <BellSimple size={22} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden />
+        <p className="text-callout text-muted-foreground">
           {emptyHint ?? 'No alerts sent yet. They appear here the moment the demo clock reaches them.'}
         </p>
       </div>
@@ -111,7 +111,7 @@ export function NotificationLog({
   const enter = reduce ? { opacity: 0 } : { opacity: 0, y: -8 }
 
   return (
-    <ul className={compact ? 'divide-y divide-line rounded-card border border-line bg-surface' : 'space-y-3'}>
+    <ul className={compact ? 'divide-y divide-border rounded-lg border border-border bg-card' : 'space-y-3'}>
       <AnimatePresence initial={false}>
         {sent.map((alert) => (
           <motion.li
@@ -121,14 +121,14 @@ export function NotificationLog({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: dur.fast } }}
             transition={{ duration: dur.base, ease }}
-            className={compact ? 'flex min-h-tap items-center gap-3 px-4 py-2.5' : 'card p-4'}
+            className={compact ? 'flex min-h-tap items-center gap-3 px-4 py-2.5' : 'rounded-lg bg-card p-4'}
           >
             {compact ? (
               <>
                 <KindIcon alert={alert} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-label text-ink">{alert.title || ALERT_META[alert.kind].label}</p>
-                  <p className="num text-tiny text-ink2">{simStamp(alert.due_at)}</p>
+                  <p className="truncate text-body font-semibold text-foreground">{alert.title || ALERT_META[alert.kind].label}</p>
+                  <p className="num text-caption text-muted-foreground">{simStamp(alert.due_at)}</p>
                 </div>
                 {alert.severity && <SeverityBadge severity={alert.severity} size="sm" />}
               </>
@@ -139,11 +139,11 @@ export function NotificationLog({
                     src={alert.image_url}
                     alt={`Photo sent with this alert`}
                     loading="lazy"
-                    className="size-14 shrink-0 rounded-input border border-line bg-media object-cover"
+                    className="size-14 shrink-0 rounded-md border border-border bg-media object-cover"
                   />
                 ) : (
                   <span
-                    className="grid size-14 shrink-0 place-items-center rounded-input bg-fill text-ink2"
+                    className="grid size-14 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground"
                     aria-hidden
                   >
                     <ImageSquare size={20} />
@@ -151,29 +151,29 @@ export function NotificationLog({
                 )}
 
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-label text-ink">
+                  <p className="flex items-center gap-1.5 text-body font-semibold text-foreground">
                     {(() => {
                       const Ico = ALERT_ICON[alert.kind]
                       return (
                         <Ico
                           size={16}
                           weight={isUrgent(alert) ? 'fill' : 'regular'}
-                          className={cn('shrink-0', isUrgent(alert) ? 'text-danger' : 'text-ink2')}
+                          className={cn('shrink-0', isUrgent(alert) ? 'text-destructive' : 'text-muted-foreground')}
                           aria-hidden
                         />
                       )
                     })()}
                     <span className="min-w-0">{alert.title || ALERT_META[alert.kind].label}</span>
                   </p>
-                  <p className="mt-0.5 text-small text-ink2">{alert.body || ALERT_META[alert.kind].blurb}</p>
+                  <p className="mt-0.5 text-callout text-muted-foreground">{alert.body || ALERT_META[alert.kind].blurb}</p>
 
                   <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     {alert.severity && <SeverityBadge severity={alert.severity} size="sm" />}
-                    <span className="num text-tiny text-ink2">{simStamp(alert.due_at)}</span>
+                    <span className="num text-caption text-muted-foreground">{simStamp(alert.due_at)}</span>
                     {/* Measured on the sim clock, because that is the clock the
                         repair window lives on. */}
                     {simNow && (
-                      <span className="num text-tiny text-ink2">
+                      <span className="num text-caption text-muted-foreground">
                         · {formatSimDuration(simNow.getTime() - new Date(alert.due_at).getTime())} ago
                       </span>
                     )}

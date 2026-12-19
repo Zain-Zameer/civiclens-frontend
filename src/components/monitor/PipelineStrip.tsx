@@ -42,16 +42,16 @@ function Dot({ state }: { state: StepState }) {
       className={cn(
         'relative z-raised grid size-6 shrink-0 place-items-center rounded-full transition-colors duration-base ease-out',
         state === 'idle' && 'border-1.5 border-on-media/40 bg-media',
-        state === 'working' && 'bg-yellow text-on-yellow',
+        state === 'working' && 'bg-accent text-accent-foreground',
         state === 'done' && 'bg-on-media text-media',
         state === 'skipped' && 'border-1.5 border-dashed border-on-media/50 bg-media text-on-media/70',
-        state === 'warn' && 'bg-yellow text-on-yellow',
+        state === 'warn' && 'bg-accent text-accent-foreground',
       )}
     >
       {state === 'done' && <Check size={14} weight="bold" />}
       {state === 'skipped' && <Minus size={14} weight="bold" />}
       {state === 'warn' && <Warning size={14} weight="fill" />}
-      {state === 'working' && <span className="size-2 rounded-full bg-on-yellow" />}
+      {state === 'working' && <span className="size-2 rounded-full bg-accent-foreground" />}
     </span>
   )
 }
@@ -70,10 +70,10 @@ export function PipelineStrip({
 }) {
   return (
     <section aria-labelledby="pipeline-title" className="px-screen pb-5 pt-4">
-      <h2 id="pipeline-title" className="text-label text-on-media">
+      <h2 id="pipeline-title" className="text-body font-semibold text-on-media">
         What just happened
       </h2>
-      {note && <p className="mt-1 max-w-prose text-tiny text-on-media/70">{note}</p>}
+      {note && <p className="mt-1 max-w-prose text-caption text-on-media/70">{note}</p>}
 
       <ol className="relative mt-3">
         {/* the rail joining the four dots */}
@@ -88,13 +88,13 @@ export function PipelineStrip({
           >
             <Dot state={step.state} />
             <div className="min-w-0 flex-1">
-              <p className="text-label text-on-media">
+              <p className="text-body font-semibold text-on-media">
                 {step.name}
                 <span className="sr-only">, {STATE_WORD[step.state]}</span>
               </p>
-              <p className="num truncate text-tiny text-on-media/70">{step.sub}</p>
+              <p className="num truncate text-caption text-on-media/70">{step.sub}</p>
             </div>
-            <div className="num flex min-w-0 flex-1 flex-col items-end gap-1 pt-0.5 text-right text-tiny text-on-media">
+            <div className="num flex min-w-0 flex-1 flex-col items-end gap-1 pt-0.5 text-right text-caption text-on-media">
               {step.value}
             </div>
           </motion.li>
