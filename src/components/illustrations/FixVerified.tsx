@@ -32,9 +32,12 @@ export function FixVerifiedIllustration({ className, title, animated }: Illustra
       {/* thumbs-up arm, waving from the shoulder */}
       <motion.g style={spin} {...play(on, { rotate: [0, -7, 0] }, { rotate: 0 }, loop(2.4))}>
         <Pivot x={74} y={114} r={48} />
-        <Limb x1={74} y1={114} x2={88} y2={94} fill={C.skin.deep} />
-        <rect x={86} y={78} width={5} height={11} rx={2.5} fill={C.skin.deep} {...line} />
-        <rect x={83} y={86} width={11} height={11} rx={4} fill={C.skin.deep} {...line} />
+        <Limb x1={74} y1={114} x2={86} y2={98} fill={C.skin.deep} />
+        {/* thumbs up, side view: the thumb rises from the back edge of a
+            closed fist and leans back; curled fingers show on the front */}
+        <path d="M84 90L80.5 77.5a3 3 0 0 1 5.6-2.1L90 88" fill={C.skin.deep} {...line} />
+        <rect x={82} y={86} width={16} height={16} rx={5} fill={C.skin.deep} {...line} />
+        <path d="M91 91h7M91 96.5h7" {...line} />
       </motion.g>
     </Frame>
   )
