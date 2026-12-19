@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation, useOutlet } from 'react-router-dom'
 
+import { StatusNotifier } from './components/citizen/StatusNotifier'
 import { PhoneFrame, RouteFocus, Wordmark } from './components/shell'
 import { OfficialTabBar, TabBar } from './components/TabBar'
 import { useAuth } from './lib/store'
@@ -70,6 +71,8 @@ function GuestOnly({ children }: { children: React.ReactNode }) {
 function CitizenTabs() {
   const { pathname } = useLocation()
   const unread = useHasUnread()
+  // keep the element: an exiting copy must not re-render the new route
+  const outlet = useOutlet()
   return (
     <RequireRole role="citizen">
       <div className="flex min-h-0 flex-1 flex-col">
@@ -82,9 +85,10 @@ function CitizenTabs() {
             transition={{ duration: dur.base, ease }}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <Outlet />
+            {outlet}
           </motion.div>
         </AnimatePresence>
+        <StatusNotifier />
         <TabBar reportsBadge={unread} />
       </div>
     </RequireRole>

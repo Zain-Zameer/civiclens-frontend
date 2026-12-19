@@ -309,6 +309,16 @@ export function ReportFlow() {
 
   /* -------------------------------------------------------- live region */
 
+  // after each step change the tapped button is gone, so give focus to the new heading
+  useEffect(() => {
+    if (step === 'capture') return
+    const h = document.querySelector<HTMLElement>('main h1, h1')
+    if (h) {
+      h.setAttribute('tabindex', '-1')
+      h.focus({ preventScroll: true })
+    }
+  }, [step])
+
   const announce =
     step === 'scanning'
       ? failure
@@ -316,7 +326,9 @@ export function ReportFlow() {
         : 'Checking your photo. This takes a few seconds.'
       : step === 'result' && analysis
         ? `Check finished. ${CATEGORY[analysis.category].label}. How serious: ${sev(analysis.final_severity).level} of 5, ${sev(analysis.final_severity).label}. Goes to ${analysis.department_name}.`
-        : step === 'sent' && sent
+        : step === 'locate'
+          ? 'Photo added. Now check where it is.'
+          : step === 'sent' && sent
           ? `Report sent. Your reference is ${reference(sent.complaint.id)}.`
           : ''
 

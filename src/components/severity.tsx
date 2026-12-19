@@ -109,7 +109,7 @@ export function SeverityBadge({
       <DamageIcon severity={severity} size={icon} />
       <span>
         <span className="sr-only">Damage severity: </span>
-        {meta.label}
+        {meta.label} damage
       </span>
       <span className="sr-only">. {meta.blurb}</span>
     </span>

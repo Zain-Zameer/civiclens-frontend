@@ -12,7 +12,6 @@ import {
   TextLink,
 } from '../../components/bits'
 import { Inert } from '../../components/citizen/Inert'
-import { StatusNotifier } from '../../components/citizen/StatusNotifier'
 import { ComplaintCard } from '../../components/ComplaintCard'
 import { ComplaintsMap } from '../../components/MapView'
 import { PullToRefresh } from '../../components/PullToRefresh'
@@ -59,7 +58,6 @@ export function Home() {
 
   return (
     <Screen scroll={false}>
-      <StatusNotifier />
       <AppBar title={title} docTitle="Home" large />
 
       <PullToRefresh

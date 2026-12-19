@@ -139,7 +139,7 @@ export function EstimateCard({
               )}
               {now !== null && <Countdown label="Window ends" ms={geometry.end - now} danger />}
             </dl>
-            <p className="mt-2 text-tiny text-ink2">Counted on the demo clock.</p>
+            <p className="mt-2 text-tiny text-ink2">Counted on the sim clock.</p>
           </div>
         ) : null}
 

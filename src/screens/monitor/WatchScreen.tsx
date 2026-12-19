@@ -404,7 +404,10 @@ export function WatchScreen() {
   useEffect(() => {
     if (!monitorId) return
     void loadDetail(monitorId)
-    const timer = window.setInterval(() => void loadDetail(monitorId), POLL_MS)
+    // read-only refresh for alerts; skipped while the tab is hidden
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void loadDetail(monitorId)
+    }, POLL_MS)
     return () => window.clearInterval(timer)
   }, [monitorId, loadDetail])
 

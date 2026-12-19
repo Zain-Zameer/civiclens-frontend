@@ -53,3 +53,31 @@ Each line is meant to be said out loud to a professor. The full rules are in `DE
 - **One new read-only request.** The watch screen re-reads `GET /api/monitoring/monitors/{id}` every 4 s so alerts appear live. It makes no AI calls.
 - **CCTV screens need one database step.** They need `supabase/monitoring.sql` applied to the Supabase project. Without it, they show their error state.
 - **`canvas-confetti` is no longer imported.** It can be removed from `package.json`. I left it in, because dependency changes were out of scope.
+
+## Phase 4 review (independent reviewer)
+
+**Fixed:**
+- the tab cross-fade double-render (the shell now keeps the outgoing screen's element)
+- the selected state of chips and segmented controls now has a check icon or bold ink border, not colour alone
+- focus no longer steals the OTP keyboard
+- damage badges read "Severe damage", so the two severity scales can't be confused
+- report-flow steps move focus to the new heading and announce themselves
+- the status notifier is mounted once
+- the watch-screen poll pauses in hidden tabs
+- the map has a visible keyboard focus ring
+- "sim clock" wording
+
+**Behaviour changes to know about:**
+- The monitoring dashboard no longer opens a second camera. A live watch keeps sampling only on the watch screen (audit item 14).
+- Officials can only move a status forward. To move back, use the official API.
+
+**Known follow-ups, not done (all polish):**
+- On the watch screen, move the estimate chip and the alert log above the pipeline strip.
+- Show the raw server skip reasons and the toast-only grading errors inline, in plain words.
+- Arrow-key navigation for radio groups.
+- An announcement when onboarding slides change.
+- Cap the list stagger at 6 items.
+- Move the "Updated" tag and the status onto their own row on report cards at 375 px.
+- Respect reduced motion in Leaflet's `flyTo`.
+- Pin hit areas of 44 px.
+- Normalise icon weights and sizes to DESIGN.md.

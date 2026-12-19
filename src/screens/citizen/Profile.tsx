@@ -16,7 +16,6 @@ import {
   Switch,
   TextLink,
 } from '../../components/bits'
-import { StatusNotifier } from '../../components/citizen/StatusNotifier'
 import { PullToRefresh } from '../../components/PullToRefresh'
 import { AppBar, Screen } from '../../components/shell'
 import { useMyReports } from '../../lib/queries'
@@ -78,7 +77,6 @@ export function Profile() {
 
   return (
     <Screen scroll={false}>
-      <StatusNotifier />
       <AppBar title="Profile" large />
 
       <PullToRefresh onRefresh={() => reports.refetch()}>

@@ -11,7 +11,6 @@ import {
   LoadingGroup,
   SkeletonCard,
 } from '../../components/bits'
-import { StatusNotifier } from '../../components/citizen/StatusNotifier'
 import { ComplaintCard } from '../../components/ComplaintCard'
 import { PullToRefresh } from '../../components/PullToRefresh'
 import { AppBar, Screen, Staggered } from '../../components/shell'
@@ -63,7 +62,6 @@ export function MyReports() {
 
   return (
     <Screen scroll={false}>
-      <StatusNotifier />
       <AppBar
         title="My reports"
         large

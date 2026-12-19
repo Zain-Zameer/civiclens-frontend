@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 
 import { Button, Chip, ErrorState, SeverityMeter, StatusTag } from '../../components/bits'
 import { backProblem } from '../../components/citizen/messages'
-import { StatusNotifier } from '../../components/citizen/StatusNotifier'
 import { ComplaintsMap } from '../../components/MapView'
 import { Sheet } from '../../components/Sheet'
 import { AppBar, Screen } from '../../components/shell'
@@ -52,7 +51,6 @@ export function Nearby() {
 
   return (
     <Screen scroll={false}>
-      <StatusNotifier />
       <AppBar title="Map" subtitle={subtitle} />
 
       <div role="group" aria-label="Show" className="flex gap-2 overflow-x-auto px-screen pb-3 no-scrollbar">

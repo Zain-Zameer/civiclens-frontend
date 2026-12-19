@@ -4,6 +4,7 @@
  */
 import {
   ArrowClockwise,
+  Check,
   CircleNotch,
   Drop,
   Lightbulb,
@@ -357,7 +358,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               'inline-flex min-h-tap items-center justify-center gap-1.5 rounded-tag px-2 text-label press focus-ring',
-              on ? 'bg-surface text-ink shadow-card' : 'text-ink2 hover:text-ink',
+              on ? 'border-1.5 border-ink bg-surface font-bold text-ink shadow-card' : 'border-1.5 border-transparent text-ink2 hover:text-ink',
             )}
           >
             {o.icon}
@@ -411,7 +412,7 @@ export function Chip({
         className,
       )}
     >
-      {icon}
+      {active ? <Check size={16} weight='bold' aria-hidden /> : icon}
       {children}
     </button>
   )

@@ -47,6 +47,9 @@ export function RouteFocus() {
       return
     }
     const t = window.setTimeout(() => {
+      // a screen that already placed focus (e.g. the code input) keeps it
+      const active = document.activeElement
+      if (active && active !== document.body && active.closest('main')) return
       const h = document.querySelector<HTMLElement>('main h1, h1')
       if (h) {
         if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1')

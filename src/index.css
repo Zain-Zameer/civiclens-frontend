@@ -133,6 +133,10 @@ h3 {
   z-index: 0;
   isolation: isolate;
 }
+.leaflet-container:focus-visible {
+  outline: var(--focus-width) solid rgb(var(--primary));
+  outline-offset: -2px;
+}
 .leaflet-control-attribution {
   background: rgb(var(--surface) / 0.9) !important;
   color: rgb(var(--text-2)) !important;
