@@ -4,8 +4,8 @@ import { cn } from '../../lib/ui'
 
 /**
  * Where you are in a short flow: four labelled segments (Photo, Place, Check,
- * Send). Done steps are green with a check, the current one is ink with a bold
- * label, later ones are a hairline. Position never relies on colour alone: the
+ * Send). Done steps are ink with a check, the current one is ink with a
+ * semibold label, later ones are a hairline (target.md §6). Position never relies on colour alone: the
  * check, the weight and "Step 2 of 4" for screen readers carry it too.
  */
 export function StepIndicator({
@@ -32,13 +32,13 @@ export function StepIndicator({
               aria-hidden
               className={cn(
                 'block h-1 rounded-full transition-colors duration-base ease-out',
-                done ? 'bg-primary' : now ? 'bg-ink' : 'bg-line',
+                done || now ? 'bg-foreground' : 'bg-border',
               )}
             />
             <span
               className={cn(
                 'mt-1.5 flex items-center gap-1 truncate text-caption',
-                done ? 'text-primary' : now ? 'font-bold text-ink' : 'font-medium text-muted-foreground',
+                done ? 'text-foreground' : now ? 'font-semibold text-foreground' : 'text-muted-foreground',
               )}
             >
               {done && <Check size={12} weight="bold" aria-hidden />}

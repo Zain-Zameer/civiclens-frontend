@@ -240,3 +240,31 @@ export function ComplaintSeverity({
     </span>
   )
 }
+
+const TONE_BAR: Record<SeverityTone, string> = {
+  neutral: 'bg-severity-neutral',
+  minor: 'bg-severity-minor',
+  medium: 'bg-severity-medium',
+  severe: 'bg-severity-severe',
+  dangerous: 'bg-severity-dangerous',
+}
+
+/**
+ * The complaint scale as a five-step bar under its label ("4 · High"), for
+ * places with room to show where a level sits on the scale. Filled steps take
+ * the level's ink; the rest are a hairline track.
+ */
+export function SeverityBar({ value, className }: { value: number; className?: string }) {
+  const level = sevLevel(value)
+  const tone = COMPLAINT_TONE[level]
+  return (
+    <div className={cn('space-y-2', className)}>
+      <ComplaintSeverity value={value} showLevel className="text-callout" />
+      <div className="grid grid-cols-5 gap-1" aria-hidden>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span key={n} className={cn('h-1.5 rounded-full', n <= level ? TONE_BAR[tone] : 'bg-border')} />
+        ))}
+      </div>
+    </div>
+  )
+}

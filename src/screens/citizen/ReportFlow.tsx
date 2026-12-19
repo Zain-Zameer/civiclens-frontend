@@ -15,31 +15,32 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import {
-  ActionBar,
-  Button,
-  CategoryBadge,
-  IconButton,
-  SeverityMeter,
-  TextArea,
-  TextLink,
-  TicketStub,
-} from '../../components/bits'
-import { StepIndicator } from '../../components/citizen/StepIndicator'
-import { scanProblem, sendProblem, type Problem } from '../../components/citizen/messages'
-import { PinPicker } from '../../components/MapView'
-import { ReportSentIllustration } from '../../components/illustrations'
-import { Sheet } from '../../components/Sheet'
-import { AppBar, Screen } from '../../components/shell'
-import { api } from '../../lib/api'
-import { currentPosition, preparePhoto, reverseGeocode, type PhotoResult } from '../../lib/photo'
-import type { Analysis, Category, Complaint } from '../../lib/types'
-import { lastKnown, remember as rememberPos } from '../../lib/useLocation'
-import { CATEGORY, cn, dur, ease, haptic, prefersReducedMotion, reference, sev } from '../../lib/ui'
+import { CategoryIcon } from '@/components/bits'
+import { ActionArea, FlowHeader } from '@/components/citizen/blocks'
+import { scanProblem, sendProblem, type Problem } from '@/components/citizen/messages'
+import { StepIndicator } from '@/components/citizen/StepIndicator'
+import { TicketCard } from '@/components/citizen/TicketCard'
+import { ReportSentIllustration, SplashIllustration } from '@/components/illustrations'
+import { PinPicker } from '@/components/MapView'
+import { ComplaintSeverity, SeverityBar } from '@/components/severity'
+import { Sheet } from '@/components/Sheet'
+import { Screen } from '@/components/shell'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Textarea } from '@/components/ui/textarea'
+import { api } from '@/lib/api'
+import { currentPosition, preparePhoto, reverseGeocode, type PhotoResult } from '@/lib/photo'
+import type { Analysis, Category, Complaint } from '@/lib/types'
+import { CATEGORY, dur, ease, haptic, prefersReducedMotion, reference, sev } from '@/lib/ui'
+import { lastKnown, remember as rememberPos } from '@/lib/useLocation'
+import { cn } from '@/lib/utils'
+
+/* Report flow, redesign v2 (target.md §6). Only the views changed: every
+   step, check, timer, retry and announcement below works as before. */
 
 /* ------------------------------------------------------------------ steps */
 
@@ -335,9 +336,11 @@ export function ReportFlow() {
 
   /* -------------------------------------------------------------- views */
 
+  const noteId = useId()
+
   return (
-    <Screen>
-      <AppBar title={TITLES[step]} back onBack={goBack} />
+    <Screen className="bg-background">
+      <FlowHeader title={TITLES[step]} onBack={goBack} />
 
       <div className="px-screen pb-5">
         <StepIndicator steps={STEPS} current={STEP_INDEX[step]} complete={step === 'sent'} />
@@ -379,172 +382,206 @@ export function ReportFlow() {
         {/* ------------------------------------------------------ capture */}
         {step === 'capture' && (
           <motion.div key="capture" {...stepMotion} className="flex flex-1 flex-col">
-            <div className="flex-1 px-screen pb-6">
-              <p className="max-w-prose text-lede text-ink2">
-                One photo is the whole report. We work out what it is, how serious it is and who
-                should fix it.
-              </p>
+            <div className="flex-1 space-y-6 px-screen pb-6">
+              <div className="rounded-lg bg-card px-5 pb-5 pt-3">
+                <SplashIllustration className="mx-auto max-w-[15rem]" />
+                <p className="mt-2 text-balance text-center text-body text-muted-foreground">
+                  One photo is the whole report. We work out what it is, how serious it is and who should fix it.
+                </p>
+              </div>
 
-              <h2 className="mt-8 text-section text-ink">For a good photo</h2>
-              <ul className="mt-3 space-y-3">
-                <Tip icon={<FrameCorners size={20} aria-hidden />}>
-                  Step back so the whole problem fits in the picture
-                </Tip>
-                <Tip icon={<Sun size={20} aria-hidden />}>Use daylight, or turn the flash on at night</Tip>
-                <Tip icon={<MapPin size={20} aria-hidden />}>
-                  Take it where the problem is, so the place comes out right
-                </Tip>
-              </ul>
+              <section aria-labelledby="tips-h">
+                <h2 id="tips-h" className="mb-3 text-heading text-foreground">
+                  For a good photo
+                </h2>
+                <Card className="divide-y divide-border">
+                  <ul>
+                    <Tip icon={<FrameCorners size={20} aria-hidden />}>
+                      Step back so the whole problem fits in the picture
+                    </Tip>
+                    <Tip icon={<Sun size={20} aria-hidden />}>Use daylight, or turn the flash on at night</Tip>
+                    <Tip icon={<MapPin size={20} aria-hidden />}>
+                      Take it where the problem is, so the place comes out right
+                    </Tip>
+                  </ul>
+                </Card>
+              </section>
 
-              <h2 className="mt-8 text-section text-ink">What you can report</h2>
-              <ul className="mt-3 flex flex-wrap gap-2" aria-label="Problems you can report">
-                {CATEGORIES.map((c) => (
-                  <li key={c}>
-                    <CategoryBadge category={c} />
-                  </li>
-                ))}
-              </ul>
+              <section aria-labelledby="kinds-h">
+                <h2 id="kinds-h" className="mb-3 text-heading text-foreground">
+                  What you can report
+                </h2>
+                <ul className="flex flex-wrap gap-2" aria-label="Problems you can report">
+                  {CATEGORIES.map((c) => (
+                    <li
+                      key={c}
+                      className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-callout font-medium text-foreground"
+                    >
+                      <CategoryIcon category={c} size={18} />
+                      {CATEGORY[c].short}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             </div>
 
-            <ActionBar className="space-y-2">
-              <Button loading={preparing} onClick={openCamera} icon={<Camera size={22} aria-hidden />}>
+            <ActionArea className="space-y-2">
+              <Button size="lg" className="w-full" onClick={openCamera} disabled={preparing} aria-busy={preparing}>
+                <BusyIcon busy={preparing} icon={<Camera size={22} aria-hidden />} />
                 Take a photo
               </Button>
-              <Button variant="quiet" size="sm" onClick={openGallery} icon={<Images size={20} aria-hidden />}>
+              <Button variant="ghost" className="w-full" onClick={openGallery}>
+                <Images size={20} aria-hidden />
                 Choose from your photos
               </Button>
-            </ActionBar>
+            </ActionArea>
           </motion.div>
         )}
 
         {/* ------------------------------------------------------- locate */}
         {step === 'locate' && photo && (
           <motion.div key="locate" {...stepMotion} className="flex flex-1 flex-col">
-            <div className="flex-1 space-y-6 px-screen pb-6">
+            <div className="flex-1 space-y-4 px-screen pb-6">
               {/* the photo, small: this step is about the place */}
-              <div className="flex items-center gap-3">
+              <Card className="flex items-center gap-3 p-3">
                 <img
                   src={photo.previewUrl}
                   alt="Your photo of the problem"
-                  className="size-thumb shrink-0 rounded-input border border-line object-cover"
+                  className="size-16 shrink-0 rounded-sm object-cover"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-label text-ink">Your photo</p>
-                  <p className="text-small text-ink2">Not quite right? Take it again.</p>
+                  <p className="text-headline text-foreground">Your photo</p>
+                  <p className="text-callout text-muted-foreground">Not quite right? Take it again.</p>
                 </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  full={false}
-                  loading={preparing}
-                  onClick={openCamera}
-                  icon={<ArrowsClockwise size={18} aria-hidden />}
-                >
+                <Button variant="outline" size="sm" onClick={openCamera} disabled={preparing} aria-busy={preparing}>
+                  <BusyIcon busy={preparing} icon={<ArrowsClockwise size={18} aria-hidden />} />
                   Retake
                 </Button>
-              </div>
+              </Card>
 
               <section aria-labelledby="place-h">
                 <h2 id="place-h" className="sr-only">
                   The place
                 </h2>
-                <div className="overflow-hidden rounded-card border border-line bg-surface">
-                  <div className="relative h-56">
+                <Card className="overflow-hidden p-1.5">
+                  <div className="map-quiet relative h-56 overflow-hidden rounded-md">
                     <PinPicker value={point} onChange={setPoint} recenterTo={recenter} />
                   </div>
-                  <div className="flex items-start gap-3 border-t border-line px-4 py-3">
-                    <MapPin size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+                  <div className="flex items-center gap-3 px-2.5 pb-2 pt-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-foreground" aria-hidden>
+                      <MapPin size={20} weight="fill" />
+                    </span>
                     <div className="min-w-0 flex-1" aria-live="polite">
-                      <p className="text-body font-semibold text-ink">
+                      <p className="text-headline text-foreground">
                         {addressState === 'loading'
                           ? 'Looking up the address…'
                           : (address ?? 'No street address here')}
                       </p>
-                      <p className="flex items-center gap-1.5 text-small text-ink2">
+                      <p className="flex items-center gap-1.5 text-callout text-muted-foreground">
                         {locating && <CircleNotch size={14} className="animate-spin" aria-hidden />}
                         {addressState === 'none' && !locating ? 'The pin is what counts. ' : ''}
                         {gpsNote}
                       </p>
                     </div>
-                    <IconButton label="Use my current location" onClick={() => void locateMe(true)} className="-mr-2 -mt-1.5 text-primary">
-                      <Crosshair size={22} aria-hidden />
-                    </IconButton>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label="Use my current location"
+                      onClick={() => void locateMe(true)}
+                    >
+                      <Crosshair size={20} aria-hidden />
+                    </Button>
                   </div>
-                </div>
-                <p className="mt-2 text-small text-ink2">Drag the pin, or tap the map, if the spot is wrong.</p>
+                </Card>
+                <p className="mt-2 px-1 text-callout text-muted-foreground">
+                  Drag the pin, or tap the map, if the spot is wrong.
+                </p>
               </section>
 
-              <TextArea
-                label="Anything to add? (optional)"
-                helper={`${note.length} of 500 characters`}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                rows={3}
-                maxLength={500}
-                placeholder="Right outside the school gate. A scooter already fell here."
-              />
+              <Card className="p-4">
+                <label htmlFor={noteId} className="mb-2 block text-headline text-foreground">
+                  Anything to add? <span className="font-normal text-muted-foreground">(optional)</span>
+                </label>
+                <Textarea
+                  id={noteId}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  placeholder="Right outside the school gate. A scooter already fell here."
+                  aria-describedby={`${noteId}-count`}
+                />
+                <p id={`${noteId}-count`} className="mt-1.5 text-right text-caption text-muted-foreground">
+                  <span className="num">{note.length}</span> of 500 characters
+                </p>
+              </Card>
             </div>
 
-            <ActionBar>
-              <Button onClick={runScan} disabled={preparing} icon={<SealCheck size={22} aria-hidden />}>
+            <ActionArea>
+              <Button size="lg" className="w-full" onClick={runScan} disabled={preparing}>
+                <SealCheck size={22} aria-hidden />
                 Check this photo
               </Button>
-            </ActionBar>
+            </ActionArea>
           </motion.div>
         )}
 
         {/* ----------------------------------------------------- scanning */}
         {step === 'scanning' && photo && (
           <motion.div key="scanning" {...stepMotion} className="flex flex-1 flex-col">
-            <div className="flex-1 px-screen pb-6">
+            <div className="flex-1 space-y-4 px-screen pb-6">
               <ScanFrame src={photo.previewUrl} working={!failure} />
 
               {failure ? (
-                <div role="alert" className="mt-5 rounded-card border border-danger/40 bg-danger-tint p-4">
-                  <div className="flex items-start gap-3">
-                    <WarningCircle size={24} weight="fill" className="shrink-0 text-danger" aria-hidden />
-                    <div className="min-w-0">
-                      <p className="text-label text-ink">{failure.title}</p>
-                      <p className="mt-1 text-small text-ink2">{failure.body}</p>
-                    </div>
+                <div role="alert" className="flex items-start gap-3 rounded-lg bg-severity-dangerous-tint p-4">
+                  <WarningCircle size={24} weight="fill" className="shrink-0 text-destructive" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-headline text-foreground">{failure.title}</p>
+                    <p className="mt-1 text-callout text-foreground/80">{failure.body}</p>
                   </div>
                 </div>
               ) : (
-                <ul className="mt-5 space-y-3">
-                  {CHECKS.map((label, i) => (
-                    <CheckRow key={label} label={label} done={i < ticked} active={i === ticked}>
-                      {i < ticked && analysis && <CheckResult index={i} analysis={analysis} />}
-                    </CheckRow>
-                  ))}
-                </ul>
+                <Card className="p-1">
+                  <ul className="divide-y divide-border">
+                    {CHECKS.map((label, i) => (
+                      <CheckRow key={label} label={label} done={i < ticked} active={i === ticked}>
+                        {i < ticked && analysis && <CheckResult index={i} analysis={analysis} />}
+                      </CheckRow>
+                    ))}
+                  </ul>
+                </Card>
               )}
             </div>
 
-            <ActionBar className="space-y-2">
+            <ActionArea className="space-y-2">
               {!failure ? (
-                <Button variant="secondary" onClick={goBack}>
+                <Button variant="outline" className="w-full" onClick={goBack}>
                   Cancel
                 </Button>
               ) : failure.retry ? (
                 <>
-                  <Button onClick={runScan} icon={<ArrowsClockwise size={20} aria-hidden />}>
+                  <Button size="lg" className="w-full" onClick={runScan}>
+                    <ArrowsClockwise size={20} aria-hidden />
                     Try again
                   </Button>
-                  <Button variant="quiet" size="sm" onClick={openCamera} icon={<Camera size={20} aria-hidden />}>
+                  <Button variant="ghost" className="w-full" onClick={openCamera}>
+                    <Camera size={20} aria-hidden />
                     Take another photo
                   </Button>
                 </>
               ) : (
                 <>
-                  <Button onClick={openCamera} loading={preparing} icon={<Camera size={22} aria-hidden />}>
+                  <Button size="lg" className="w-full" onClick={openCamera} disabled={preparing} aria-busy={preparing}>
+                    <BusyIcon busy={preparing} icon={<Camera size={22} aria-hidden />} />
                     Take another photo
                   </Button>
-                  <Button variant="quiet" size="sm" onClick={openGallery} icon={<Images size={20} aria-hidden />}>
+                  <Button variant="ghost" className="w-full" onClick={openGallery}>
+                    <Images size={20} aria-hidden />
                     Choose from your photos
                   </Button>
                 </>
               )}
-            </ActionBar>
+            </ActionArea>
           </motion.div>
         )}
 
@@ -552,31 +589,31 @@ export function ReportFlow() {
         {step === 'result' && analysis && photo && (
           <motion.div key="result" {...stepMotion} className="flex flex-1 flex-col">
             <div className="flex-1 space-y-3 px-screen pb-6">
-              <article className="card overflow-hidden">
+              <article className="overflow-hidden rounded-lg bg-card p-1.5">
                 <img
                   src={photo.previewUrl}
                   alt={`Your photo of the ${CATEGORY[analysis.category].label.toLowerCase()}`}
-                  className="aspect-wide w-full object-cover"
+                  className="aspect-wide w-full rounded-md object-cover"
                 />
-                <div className="p-4">
-                  <p className="text-small text-ink2">We found</p>
-                  <h2 className="text-section text-ink">{CATEGORY[analysis.category].label}</h2>
+                <div className="px-3.5 pb-3.5 pt-4">
+                  <p className="text-callout text-muted-foreground">We found</p>
+                  <h2 className="text-heading text-foreground">{CATEGORY[analysis.category].label}</h2>
 
-                  <p className="mt-4 text-small text-ink2">How serious</p>
-                  <SeverityMeter value={analysis.final_severity} className="mt-1.5" />
-                  <p className="mt-2 text-body text-ink">{whySentence(analysis)}</p>
+                  <p className="mt-4 text-callout text-muted-foreground">How serious</p>
+                  <SeverityBar value={analysis.final_severity} className="mt-1.5" />
+                  <p className="mt-3 text-body text-foreground">{whySentence(analysis)}</p>
 
-                  <div className="mt-4 border-t border-line pt-3">
-                    <p className="text-small text-ink2">Goes to</p>
-                    <p className="text-body font-semibold text-ink">{analysis.department_name}</p>
+                  <div className="mt-4 border-t border-border pt-3">
+                    <p className="text-callout text-muted-foreground">Goes to</p>
+                    <p className="text-headline text-foreground">{analysis.department_name}</p>
                   </div>
                 </div>
               </article>
 
               {analysis.duplicate && (
-                <div className="flex items-start gap-3 rounded-card bg-primary-tint p-4">
-                  <Users size={22} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-                  <p className="text-body text-ink">
+                <div className="flex items-start gap-3 rounded-lg bg-accent/25 p-4">
+                  <Users size={22} className="mt-0.5 shrink-0 text-foreground" aria-hidden />
+                  <p className="text-body text-foreground">
                     <span className="font-semibold">
                       <span className="num">{analysis.duplicate.report_count}</span>{' '}
                       {analysis.duplicate.report_count === 1 ? 'neighbour has' : 'neighbours have'} already
@@ -587,31 +624,34 @@ export function ReportFlow() {
                 </div>
               )}
 
-              <div className="card flex items-start gap-3 p-4">
-                <MapPin size={20} className="mt-0.5 shrink-0 text-ink2" aria-hidden />
+              <Card className="flex items-start gap-3 p-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-foreground" aria-hidden>
+                  <MapPin size={20} weight="fill" />
+                </span>
                 <div className="min-w-0">
-                  <p className="text-body text-ink">{address ?? 'Pinned on the map'}</p>
-                  {note.trim() && <p className="mt-1 text-small text-ink2">Your note: {note.trim()}</p>}
-                  <TextLink onClick={goBack}>Change the photo or place</TextLink>
+                  <p className="text-headline text-foreground">{address ?? 'Pinned on the map'}</p>
+                  {note.trim() && (
+                    <p className="mt-0.5 text-callout text-muted-foreground">Your note: {note.trim()}</p>
+                  )}
+                  <Button variant="link" className="mt-1 h-auto text-callout" onClick={goBack}>
+                    Change the photo or place
+                  </Button>
                 </div>
-              </div>
+              </Card>
             </div>
 
-            <ActionBar>
+            <ActionArea>
               {sendError && (
-                <p role="alert" className="mb-3 flex items-start gap-2 text-small text-danger">
+                <p role="alert" className="mb-3 flex items-start gap-2 text-callout text-destructive">
                   <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
                   {sendError}
                 </p>
               )}
-              <Button
-                loading={submitting}
-                onClick={submit}
-                icon={<PaperPlaneTilt size={20} aria-hidden />}
-              >
+              <Button size="lg" className="w-full" onClick={submit} disabled={submitting} aria-busy={submitting}>
+                <BusyIcon busy={submitting} icon={<PaperPlaneTilt size={20} aria-hidden />} />
                 {analysis.duplicate ? 'Add my report' : 'Send this report'}
               </Button>
-            </ActionBar>
+            </ActionArea>
           </motion.div>
         )}
 
@@ -619,22 +659,18 @@ export function ReportFlow() {
         {step === 'sent' && sent && (
           <motion.div key="sent" {...stepMotion} className="flex flex-1 flex-col">
             <SentView sent={sent} department={analysis?.department_name} />
-            <ActionBar className="space-y-2">
-              <Link
-                to={`/app/complaint/${sent.complaint.id}`}
-                replace
-                className="inline-flex min-h-control w-full items-center justify-center gap-2 rounded-input bg-primary px-5 text-body font-semibold text-on-primary press focus-ring hover:bg-primary-hover"
-              >
-                Track this report
-              </Link>
-              <Link
-                to="/app"
-                replace
-                className="inline-flex min-h-control-sm w-full items-center justify-center rounded-input px-4 text-label text-ink2 press focus-ring hover:bg-fill hover:text-ink"
-              >
-                Back to home
-              </Link>
-            </ActionBar>
+            <ActionArea className="space-y-2">
+              <Button asChild size="lg" className="w-full">
+                <Link to={`/app/complaint/${sent.complaint.id}`} replace>
+                  Track this report
+                </Link>
+              </Button>
+              <Button asChild variant="ghost" className="w-full">
+                <Link to="/app" replace>
+                  Back to home
+                </Link>
+              </Button>
+            </ActionArea>
           </motion.div>
         )}
       </AnimatePresence>
@@ -646,16 +682,16 @@ export function ReportFlow() {
         description="Your photo, the pin and your note will be cleared."
         footer={
           <div className="space-y-2">
-            <Button variant="danger" onClick={discard}>
+            <Button variant="destructive" className="w-full" onClick={discard}>
               Discard and start again
             </Button>
-            <Button variant="secondary" onClick={() => setConfirmDiscard(false)}>
+            <Button variant="outline" className="w-full" onClick={() => setConfirmDiscard(false)}>
               Keep editing
             </Button>
           </div>
         }
       >
-        <p className="px-screen pb-2 text-body text-ink2">
+        <p className="px-screen pb-2 text-body text-muted-foreground">
           To fix only the photo, use Retake instead. It keeps the place and the note.
         </p>
       </Sheet>
@@ -665,35 +701,40 @@ export function ReportFlow() {
 
 /* ------------------------------------------------------------- pieces */
 
+/** A button's icon, swapped for a spinner while its action runs. */
+function BusyIcon({ busy, icon }: { busy: boolean; icon: ReactNode }) {
+  return busy ? <CircleNotch size={20} className="animate-spin" aria-hidden /> : <>{icon}</>
+}
+
 function Tip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <li className="flex items-start gap-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-fill text-ink2">{icon}</span>
-      <span className="pt-1.5 text-body text-ink">{children}</span>
+    <li className="flex items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-foreground">{icon}</span>
+      <span className="text-body text-foreground">{children}</span>
     </li>
   )
 }
 
 /** The photo under analysis, inside a yellow corner-bracket reticle. While the
  *  AI works, a scan line sweeps it; under reduced motion the line is replaced
- *  by a still "Analysing" label (DESIGN.md, Motion). */
+ *  by a still "Analysing" label. */
 function ScanFrame({ src, working }: { src: string; working: boolean }) {
   const reduce = useReducedMotion()
   return (
-    <div className="relative overflow-hidden rounded-card border border-line bg-media">
+    <div className="relative overflow-hidden rounded-lg bg-media">
       <img src={src} alt="Your photo, being checked" className="aspect-photo w-full object-cover" />
       {working && (
         <>
-          <span aria-hidden className="pointer-events-none absolute inset-3">
-            <span className="absolute left-0 top-0 size-6 rounded-tl-tag border-l-3 border-t-3 border-yellow" />
-            <span className="absolute right-0 top-0 size-6 rounded-tr-tag border-r-3 border-t-3 border-yellow" />
-            <span className="absolute bottom-0 left-0 size-6 rounded-bl-tag border-b-3 border-l-3 border-yellow" />
-            <span className="absolute bottom-0 right-0 size-6 rounded-br-tag border-b-3 border-r-3 border-yellow" />
+          <span aria-hidden className="pointer-events-none absolute inset-4">
+            <span className="absolute left-0 top-0 size-7 rounded-tl-md border-l-[3px] border-t-[3px] border-accent" />
+            <span className="absolute right-0 top-0 size-7 rounded-tr-md border-r-[3px] border-t-[3px] border-accent" />
+            <span className="absolute bottom-0 left-0 size-7 rounded-bl-md border-b-[3px] border-l-[3px] border-accent" />
+            <span className="absolute bottom-0 right-0 size-7 rounded-br-md border-b-[3px] border-r-[3px] border-accent" />
           </span>
-          {!reduce && <span aria-hidden className="absolute inset-x-0 h-0.5 animate-sweep bg-yellow" />}
+          {!reduce && <span aria-hidden className="absolute inset-x-0 h-0.5 animate-sweep bg-accent" />}
           <span
             aria-hidden
-            className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-media/75 px-2.5 py-1 text-caption text-on-media"
+            className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-caption font-medium text-accent-foreground"
           >
             {reduce ? null : <CircleNotch size={14} className="animate-spin" />}
             Analysing…
@@ -716,11 +757,15 @@ function CheckRow({
   children?: ReactNode
 }) {
   return (
-    <li className="flex items-start gap-3">
+    <li className="flex items-start gap-3 px-4 py-3">
       <span
         className={cn(
           'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors duration-base ease-out',
-          done ? 'border-primary bg-primary text-on-primary' : 'border-line2 bg-surface text-ink2',
+          done
+            ? 'border-foreground bg-foreground text-card'
+            : active
+              ? 'border-foreground bg-card text-foreground'
+              : 'border-border-strong bg-card text-muted-foreground',
         )}
         aria-hidden
       >
@@ -731,7 +776,7 @@ function CheckRow({
         ) : null}
       </span>
       <div className="min-w-0">
-        <span className={cn('block text-body', done ? 'text-ink' : 'text-ink2')}>
+        <span className={cn('block text-body', done || active ? 'text-foreground' : 'text-muted-foreground')}>
           <span className="sr-only">{done ? 'Done: ' : active ? 'Working: ' : 'Waiting: '}</span>
           {label}
         </span>
@@ -748,10 +793,10 @@ function CheckResult({ index, analysis }: { index: number; analysis: Analysis })
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: dur.fast, ease }}
-      className="mt-0.5 block text-small text-ink2"
+      className="mt-0.5 block text-callout text-muted-foreground"
     >
       {index === 0 && CATEGORY[analysis.category].label}
-      {index === 1 && <SeverityMeter value={analysis.final_severity} compact className="mt-1" />}
+      {index === 1 && <ComplaintSeverity value={analysis.final_severity} showLevel />}
       {index === 2 &&
         (s.found
           ? `${s.items[0].name}, ${s.items[0].distance_m} m away`
@@ -784,38 +829,34 @@ function SentView({
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: dur.slow, ease }}
-        className="mb-5 rounded-lg bg-card px-6 py-3"
+        className="rounded-lg bg-card px-5 pb-5 pt-3 text-center"
       >
-        <ReportSentIllustration className="mx-auto max-w-[16rem]" />
+        <ReportSentIllustration className="mx-auto max-w-[15rem]" />
+        <h2 className="mt-1 text-heading text-foreground">
+          {sent.merged ? 'Added to an open report' : 'Thank you, it’s with the city'}
+        </h2>
+        <p className="mt-1 text-body text-muted-foreground">
+          {sent.merged
+            ? `${c.report_count} people have now reported this, so it moves up the list.`
+            : department
+              ? `${department} has it now.`
+              : 'It is on its way to the right team.'}
+        </p>
       </motion.div>
-      <div className="flex items-start gap-3">
-        <div className="min-w-0">
-          <h2 className="text-section text-ink">
-            {sent.merged ? 'Added to an open report' : 'Thank you, it’s with the city'}
-          </h2>
-          <p className="mt-1 text-body text-ink2">
-            {sent.merged
-              ? `${c.report_count} people have now reported this, so it moves up the list.`
-              : department
-                ? `${department} has it now.`
-                : 'It is on its way to the right team.'}
-          </p>
-        </div>
-      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: dur.slow, ease, delay: 0.08 }}
-        className="mt-6"
+        className="mt-3"
       >
-        <TicketStub reference={reference(c.id)} category={c.category} severity={c.final_severity} status={c.status}>
-          <p className="mt-3 text-small text-ink2">Quote this reference if you call the city about it.</p>
-        </TicketStub>
+        <TicketCard reference={reference(c.id)} category={c.category} severity={c.final_severity} status={c.status}>
+          <p className="mt-3 text-callout text-muted-foreground">Quote this reference if you call the city about it.</p>
+        </TicketCard>
       </motion.div>
 
-      <p className="mt-6 flex items-start gap-3 text-body text-ink2">
-        <Bell size={20} className="mt-0.5 shrink-0" aria-hidden />
+      <p className="mt-3 flex items-start gap-3 rounded-lg bg-card p-4 text-body text-foreground">
+        <Bell size={20} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
         We’ll tell you here when it is checked, assigned and fixed.
       </p>
     </div>

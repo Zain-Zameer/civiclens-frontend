@@ -1,5 +1,5 @@
 /* Shared building blocks for the redesigned citizen screens (target.md §6). */
-import { CaretRight } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -120,6 +120,58 @@ export function FilterChips<K extends string>({
           </button>
         )
       })}
+    </div>
+  )
+}
+
+/**
+ * Header for a task flow (Reference B "Transactions"): a round back button,
+ * the title centred, and an optional control on the right. The h1 takes
+ * focus on each step change, so it stays outline-free.
+ */
+export function FlowHeader({
+  title,
+  onBack,
+  backLabel = 'Go back',
+  right,
+  docTitle,
+}: {
+  title: string
+  onBack: () => void
+  backLabel?: string
+  right?: ReactNode
+  docTitle?: string
+}) {
+  useDocumentTitle(docTitle ?? title)
+  return (
+    <header className="z-sticky grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 bg-background px-screen pb-3 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label={backLabel}
+        onClick={() => {
+          haptic(8)
+          onBack()
+        }}
+      >
+        <CaretLeft size={20} weight="bold" aria-hidden />
+      </Button>
+      <h1 className="truncate text-center text-headline text-foreground outline-none">{title}</h1>
+      <div className="flex justify-end">{right}</div>
+    </header>
+  )
+}
+
+/** The sticky bottom area holding a flow's actions: white, lifted, safe-area aware. */
+export function ActionArea({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'sticky bottom-0 z-sticky mt-auto rounded-t-xl bg-card px-screen pt-4 shadow-overlay safe-bottom-lg',
+        className,
+      )}
+    >
+      {children}
     </div>
   )
 }
