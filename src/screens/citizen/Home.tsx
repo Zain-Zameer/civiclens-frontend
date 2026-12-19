@@ -305,15 +305,15 @@ function StatusHero({ complaint, updated }: { complaint: Complaint; updated: boo
 /** No reports yet: the hero becomes a welcome, in the same yellow. */
 function WelcomeHero() {
   return (
-    <div className="relative flex min-h-[11.5rem] flex-col justify-end overflow-hidden rounded-lg bg-accent p-5 text-accent-foreground">
+    <div className="relative overflow-hidden rounded-lg bg-accent p-5 text-accent-foreground">
       <ClipboardText
-        size={132}
+        size={112}
         weight="thin"
-        className="absolute -right-5 -top-4 rotate-[8deg] text-accent-foreground/15"
+        className="absolute -right-3 top-1/2 -translate-y-1/2 rotate-[8deg] text-accent-foreground/15"
         aria-hidden
       />
-      <h2 className="relative text-heading">Nothing reported yet</h2>
-      <p className="relative mt-1 max-w-[17rem] text-callout text-accent-foreground/75">
+      <h2 className="relative pr-20 text-heading">Nothing reported yet</h2>
+      <p className="relative mt-1 pr-20 text-callout text-accent-foreground/75">
         Your first report shows up here with a reference number you can quote.
       </p>
     </div>

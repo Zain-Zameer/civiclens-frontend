@@ -9,7 +9,7 @@ export interface LatLng {
 
 /** Last known position, remembered between sessions so maps open sensibly. */
 const KEY = 'civiclens.lastPos'
-const FALLBACK: LatLng = { lat: 28.6139, lng: 77.209 } // New Delhi
+const FALLBACK: LatLng = { lat: 24.8607, lng: 67.0011 } // Karachi
 
 export function lastKnown(): LatLng {
   try {
