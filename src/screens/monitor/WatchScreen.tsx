@@ -916,7 +916,12 @@ export function WatchScreen() {
         Back to live view
       </button>
     )
-  } else if (streaming && cam.hasMultipleCameras) {
+  } else if (streaming) {
+    // Always offered while the camera runs. enumerateDevices() under-reports on
+    // plenty of phones — it hides cameras until permission is granted, and some
+    // browsers list the front and back lenses as one device — so gating the
+    // button on it left people with no way to reach the back camera, which is
+    // the one that matters for pointing at a road.
     bottomRight = (
       <IconButton
         tone="media"

@@ -114,10 +114,23 @@ export function useCamera(opts?: { enabled?: boolean; facing?: Facing }): Camera
         return
       }
       try {
-        const media = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facing }, width: { ideal: 1280 } },
-          audio: false,
-        })
+        // Ask for the exact lens first. `ideal` is only a preference, and some
+        // phone browsers quietly ignore it and hand back whichever camera is
+        // already open — which makes the flip button look broken. `exact`
+        // either gives us the camera we asked for or throws, and then we fall
+        // back to the soft constraint for laptops that only have one.
+        let media: MediaStream
+        try {
+          media = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { exact: facing }, width: { ideal: 1280 } },
+            audio: false,
+          })
+        } catch {
+          media = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: facing }, width: { ideal: 1280 } },
+            audio: false,
+          })
+        }
         if (cancelled) {
           // The effect was torn down while we waited; do not leak this stream.
           media.getTracks().forEach((t) => t.stop())
