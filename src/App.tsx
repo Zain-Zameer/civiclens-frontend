@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useOutlet } from 'react-router-dom'
 
 import { StatusNotifier } from './components/citizen/StatusNotifier'
@@ -22,6 +23,10 @@ import { MonitorDashboard } from './screens/monitor/MonitorDashboard'
 import { WatchScreen } from './screens/monitor/WatchScreen'
 import { OfficialComplaint } from './screens/official/OfficialComplaint'
 import { OfficialDashboard } from './screens/official/OfficialDashboard'
+
+// dev-only review pages; import.meta.env.DEV is false in a production build,
+// so these imports are dropped and the routes do not exist there
+const IllustrationsPage = import.meta.env.DEV ? lazy(() => import('./dev/IllustrationsPage')) : null
 
 /* --------------------------------------------------------------- splash */
 
@@ -224,6 +229,16 @@ export default function App() {
             }
           />
 
+          {IllustrationsPage && (
+            <Route
+              path="/dev/illustrations"
+              element={
+                <Suspense fallback={null}>
+                  <IllustrationsPage />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AnimatePresence>

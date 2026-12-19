@@ -287,3 +287,9 @@ html body [data-sonner-toaster] [data-sonner-toast] [data-button] {
 .dark .map-quiet .leaflet-tile-pane {
   filter: invert(0.92) hue-rotate(180deg) grayscale(1) brightness(0.95);
 }
+
+/* Illustrations (components/illustrations): strokes stay 2px at any size,
+   like the Phosphor icons beside them. */
+.illo * {
+  vector-effect: non-scaling-stroke;
+}

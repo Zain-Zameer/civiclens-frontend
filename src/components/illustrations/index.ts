@@ -1,0 +1,7 @@
+export { SplashIllustration } from './Splash'
+export { EmptyReportsIllustration } from './EmptyReports'
+export { EmptyNearbyIllustration } from './EmptyNearby'
+export { ReportSentIllustration } from './ReportSent'
+export { FixVerifiedIllustration } from './FixVerified'
+export { CctvIdleIllustration } from './CctvIdle'
+export type { IllustrationProps } from './kit'
