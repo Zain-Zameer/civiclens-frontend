@@ -41,7 +41,7 @@ export function BeforeAfter({
     <div
       ref={wrap}
       className={cn(
-        'group relative aspect-photo touch-pan-y select-none overflow-hidden rounded-card border border-line bg-media',
+        'group relative aspect-photo touch-pan-y select-none overflow-hidden rounded-md bg-media',
         className,
       )}
       onPointerDown={(e) => {
@@ -60,16 +60,16 @@ export function BeforeAfter({
         <img src={before} alt={`${beforeLabel} photo`} className="absolute inset-0 size-full object-cover" draggable={false} />
       </div>
 
-      <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-media/75 px-2.5 py-1 text-caption text-on-media">
+      <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-card px-3 py-1 text-caption font-medium text-foreground">
         {beforeLabel}
       </span>
-      <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-primary px-2.5 py-1 text-caption text-on-primary">
+      <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-primary px-3 py-1 text-caption font-medium text-primary-foreground">
         {afterLabel}
       </span>
 
       {/* the divider and its handle */}
-      <div className="pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-on-media" style={{ left: `${pct}%` }} aria-hidden>
-        <span className="absolute left-1/2 top-1/2 grid size-tap -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-on-media text-media shadow-raised ring-yellow ring-offset-2 ring-offset-media group-has-[:focus-visible]:ring-2">
+      <div className="pointer-events-none absolute inset-y-0 -ml-px w-0.5 bg-card" style={{ left: `${pct}%` }} aria-hidden>
+        <span className="absolute left-1/2 top-1/2 grid size-tap -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-card text-foreground shadow-float ring-accent ring-offset-2 ring-offset-media group-has-[:focus-visible]:ring-2">
           <ArrowsHorizontal size={20} weight="bold" />
         </span>
       </div>
@@ -99,14 +99,14 @@ export function CompareScan({ before, after }: { before: string; after: string }
         { src: before, label: 'Before' },
         { src: after, label: 'After' },
       ].map((p, i) => (
-        <div key={p.label} className="relative overflow-hidden rounded-input border border-line bg-media">
+        <div key={p.label} className="relative overflow-hidden rounded-md bg-media">
           <img src={p.src} alt={`${p.label} photo`} className="aspect-square w-full object-cover" />
           {!reduce && (
             <motion.span
               initial={{ top: '0%' }}
               animate={{ top: ['0%', '100%'] }}
               transition={{ duration: 1.6, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut', delay: i * 0.12 }}
-              className="absolute inset-x-0 h-0.5 bg-yellow"
+              className="absolute inset-x-0 h-0.5 bg-accent"
               aria-hidden
             />
           )}

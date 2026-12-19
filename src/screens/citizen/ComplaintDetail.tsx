@@ -2,6 +2,7 @@ import {
   Bell,
   Buildings,
   CheckCircle,
+  CircleNotch,
   ClipboardText,
   Clock,
   HandsClapping,
@@ -13,30 +14,26 @@ import {
   XCircle,
 } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { BeforeAfter } from '../../components/BeforeAfter'
-import { FixVerifiedIllustration } from '../../components/illustrations'
-import {
-  ActionBar,
-  Button,
-  EmptyState,
-  ErrorState,
-  LinkButton,
-  LoadingGroup,
-  SectionTitle,
-  Skeleton,
-  TicketStub,
-} from '../../components/bits'
-import { Inert } from '../../components/citizen/Inert'
-import { backProblem } from '../../components/citizen/messages'
-import { StatusNotifier } from '../../components/citizen/StatusNotifier'
-import { MiniMap } from '../../components/MapView'
-import { SharedHero } from '../../components/SharedHero'
-import { AppBar, Screen } from '../../components/shell'
-import { StatusTimeline } from '../../components/Timeline'
-import { api } from '../../lib/api'
+import { BeforeAfter } from '@/components/BeforeAfter'
+import { EmptyState } from '@/components/bits'
+import { ActionArea, FlowHeader, InlineError } from '@/components/citizen/blocks'
+import { Inert } from '@/components/citizen/Inert'
+import { backProblem } from '@/components/citizen/messages'
+import { StatusBadge } from '@/components/citizen/ReportRow'
+import { StatusNotifier } from '@/components/citizen/StatusNotifier'
+import { TicketCard } from '@/components/citizen/TicketCard'
+import { FixVerifiedIllustration } from '@/components/illustrations'
+import { MiniMap } from '@/components/MapView'
+import { SharedHero } from '@/components/SharedHero'
+import { Screen } from '@/components/shell'
+import { StatusTimeline } from '@/components/Timeline'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { api } from '@/lib/api'
 import {
   useComplaint,
   useComplaintReports,
@@ -44,22 +41,17 @@ import {
   useRealtime,
   useResolutions,
   useStatusEvents,
-} from '../../lib/queries'
-import { useAuth } from '../../lib/store'
-import type { Complaint, Status, StatusEvent } from '../../lib/types'
-import {
-  CATEGORY,
-  STATUS_META,
-  TIMELINE,
-  cn,
-  durationHuman,
-  haptic,
-  reference,
-  shortAddress,
-  stamp,
-  timeAgo,
-} from '../../lib/ui'
-import { useUpdates } from '../../lib/updates'
+} from '@/lib/queries'
+import { useAuth } from '@/lib/store'
+import type { Complaint, Status, StatusEvent } from '@/lib/types'
+import { CATEGORY, STATUS_META, TIMELINE, durationHuman, haptic, reference, shortAddress, stamp, timeAgo } from '@/lib/ui'
+import { useUpdates } from '@/lib/updates'
+import { cn } from '@/lib/utils'
+
+/* Report detail, redesign v2 (target.md §5, Reference C package detail):
+   reference in the header, a big title over its status pill, the photo or
+   the before/after proof, status card, ticket, a thin-line timeline and a
+   details card. Only the view changed; the data and actions are as before. */
 
 /** PostgREST answers "no row" (PGRST116) or "not a uuid" (22P02) for a bad id. */
 function isNotFound(error: unknown) {
@@ -129,45 +121,52 @@ export function ComplaintDetail() {
 
   if (!id || (complaint.isError && isNotFound(complaint.error))) {
     return (
-      <Screen>
-        <AppBar title="Report not found" back onBack={goBack} />
-        <EmptyState
-          className="my-auto"
-          icon={<ClipboardText size={28} aria-hidden />}
-          title="We can't find this report"
-          body="It may have been removed, or the link is incomplete. Your own reports are all in My reports."
-          action={<LinkButton to="/app/reports">Go to My reports</LinkButton>}
-        />
+      <Screen className="bg-background">
+        <FlowHeader title="Report not found" onBack={goBack} />
+        <div className="my-auto px-screen pb-10">
+          <Card>
+            <EmptyState
+              icon={<ClipboardText size={28} aria-hidden />}
+              title="We can't find this report"
+              body="It may have been removed, or the link is incomplete. Your own reports are all in My reports."
+              action={
+                <Button asChild className="w-full">
+                  <Link to="/app/reports">Go to My reports</Link>
+                </Button>
+              }
+            />
+          </Card>
+        </div>
       </Screen>
     )
   }
 
   if (complaint.isError) {
     return (
-      <Screen>
-        <AppBar title="Report" back onBack={goBack} />
-        <ErrorState
-          className="my-auto"
-          title="Couldn't load this report"
-          body="Check your connection and try again."
-          onRetry={() => void complaint.refetch()}
-          retrying={complaint.isFetching}
-        />
+      <Screen className="bg-background">
+        <FlowHeader title="Report" onBack={goBack} />
+        <div className="my-auto px-screen pb-10">
+          <InlineError
+            title="Couldn't load this report"
+            onRetry={() => void complaint.refetch()}
+            retrying={complaint.isFetching}
+          />
+        </div>
       </Screen>
     )
   }
 
   if (!c) {
     return (
-      <Screen>
-        <AppBar title="Report" back onBack={goBack} />
-        <LoadingGroup label="Loading the report" className="space-y-4 px-screen">
-          <Skeleton className="aspect-wide w-full rounded-card" />
-          <Skeleton className="h-20 w-full rounded-card" />
-          <Skeleton className="h-44 w-full rounded-card" />
-          <Skeleton className="h-6 w-1/2" />
-          <Skeleton className="h-40 w-full rounded-card" />
-        </LoadingGroup>
+      <Screen className="bg-background">
+        <FlowHeader title="Report" onBack={goBack} />
+        <div role="status" aria-label="Loading the report" className="space-y-3 px-screen">
+          <Skeleton className="h-8 w-2/3 bg-card" />
+          <Skeleton className="aspect-wide w-full rounded-lg bg-card" />
+          <Skeleton className="h-24 w-full rounded-lg bg-card" />
+          <Skeleton className="h-44 w-full rounded-lg bg-card" />
+          <Skeleton className="h-40 w-full rounded-lg bg-card" />
+        </div>
       </Screen>
     )
   }
@@ -178,40 +177,43 @@ export function ComplaintDetail() {
   const photos = (reports.data ?? []).filter((r) => r.image_url)
 
   return (
-    <Screen>
+    <Screen className="bg-background">
       <StatusNotifier exceptId={c.id} />
-      <AppBar
-        title={label}
-        subtitle={
-          <>
-            <span className="num">{reference(c.id)}</span> · {shortAddress(c.address)}
-          </>
-        }
+      <FlowHeader
+        title={reference(c.id)}
         docTitle={`${reference(c.id)} ${CATEGORY[c.category].short}`}
-        back
         onBack={goBack}
       />
 
-      <div className="flex-1 space-y-4 px-screen pb-8">
+      <div className="flex-1 space-y-3 px-screen pb-8">
+        {/* the title block (Reference C: "Package from London" + its pill) */}
+        <div className="pb-1">
+          <h2 className="text-title text-foreground">{label}</h2>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <StatusBadge status={c.status} />
+            <span className="min-w-0 truncate text-callout text-muted-foreground">{shortAddress(c.address)}</span>
+          </div>
+        </div>
+
         {/* lead: the proof when it is fixed, the photo otherwise */}
         {resolved && resolutions.isLoading ? (
-          <LoadingGroup label="Loading the proof photo">
-            <Skeleton className="aspect-photo w-full rounded-card" />
-          </LoadingGroup>
+          <div role="status" aria-label="Loading the proof photo">
+            <Skeleton className="aspect-photo w-full rounded-lg bg-card" />
+          </div>
         ) : resolved && proof?.after_image_url && c.cover_image_url ? (
-          <figure>
+          <figure className="rounded-lg bg-card p-1.5">
             <BeforeAfter
               before={c.cover_image_url}
               after={proof.after_image_url}
               beforeLabel="Reported"
               afterLabel="Fixed"
             />
-            <figcaption className="mt-2 text-small text-ink2">
+            <figcaption className="px-2.5 pb-2 pt-2.5 text-callout text-muted-foreground">
               Drag across the photo to compare. {proof.ai_notes}
             </figcaption>
           </figure>
         ) : (
-          <SharedHero className="rounded-card border border-line bg-fill" radius={16}>
+          <SharedHero className="rounded-lg bg-card" radius={20}>
             {c.cover_image_url ? (
               <img
                 src={c.cover_image_url}
@@ -230,79 +232,88 @@ export function ComplaintDetail() {
         <StatusStrip complaint={c} events={events.data ?? []} />
 
         {/* the ticket: reference + how serious + what the AI saw */}
-        <TicketStub reference={reference(c.id)} category={c.category} severity={c.final_severity} status={c.status}>
-          {c.ai_summary && <p className="mt-3 text-small text-ink2">{c.ai_summary}</p>}
-        </TicketStub>
+        <TicketCard reference={reference(c.id)} category={c.category} severity={c.final_severity} status={c.status}>
+          {c.ai_summary && (
+            <p className="mt-3 rounded-md bg-muted p-3 text-callout text-foreground">{c.ai_summary}</p>
+          )}
+        </TicketCard>
 
         {/* what has happened */}
         <section aria-labelledby="timeline-h" className="pt-4">
-          <SectionTitle id="timeline-h">What has happened</SectionTitle>
+          <h2 id="timeline-h" className="mb-3 text-heading text-foreground">
+            What has happened
+          </h2>
           {events.isLoading ? (
-            <LoadingGroup label="Loading the history" className="card space-y-4 p-4">
+            <Card className="space-y-4 p-5" role="status" aria-label="Loading the history">
               {[0, 1, 2].map((n) => (
                 <div key={n} className="flex gap-3.5">
-                  <Skeleton className="size-6 shrink-0 rounded-full" />
+                  <Skeleton className="size-4 shrink-0 rounded-full" />
                   <div className="flex-1 space-y-2">
                     <Skeleton className="h-4 w-1/2" />
                     <Skeleton className="h-3.5 w-3/4" />
                   </div>
                 </div>
               ))}
-            </LoadingGroup>
+            </Card>
           ) : events.isError ? (
-            <ErrorState
-              compact
+            <InlineError
               title="Couldn't load the history"
               body="The status above is current. Try again for the full steps."
               onRetry={() => void events.refetch()}
               retrying={events.isFetching}
             />
           ) : (
-            <div className="card p-4">
+            <Card className="p-5">
               <StatusTimeline status={c.status} events={events.data ?? []} createdAt={c.created_at} />
-            </div>
+            </Card>
           )}
         </section>
 
         {/* the facts, label above value so long addresses read in full */}
         <section aria-labelledby="facts-h" className="pt-4">
-          <SectionTitle id="facts-h">Details</SectionTitle>
-          <dl className="card divide-y divide-line">
-            <Fact icon={<MapPin size={16} aria-hidden />} label="Where">
-              {c.address ?? `${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`}
-            </Fact>
-            <Fact icon={<Clock size={16} aria-hidden />} label="Reported">
-              {stamp(c.created_at)}
-            </Fact>
-            <Fact icon={<Buildings size={16} aria-hidden />} label="Looked after by">
-              {dept?.name ?? (departments.isLoading ? '…' : 'Being sent to a team')}
-            </Fact>
-            {c.report_count > 1 && (
-              <Fact icon={<Users size={16} aria-hidden />} label="People reporting">
-                <span className="num">{c.report_count}</span>
+          <h2 id="facts-h" className="mb-3 text-heading text-foreground">
+            Details
+          </h2>
+          <Card className="p-1.5">
+            <dl className="divide-y divide-border">
+              <Fact icon={<MapPin size={20} aria-hidden />} label="Where">
+                {c.address ?? `${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`}
               </Fact>
-            )}
-            {c.resolved_at && (
-              <Fact icon={<SealCheck size={16} aria-hidden />} label="Fixed in">
-                {durationHuman(c.created_at, c.resolved_at)}
+              <Fact icon={<Clock size={20} aria-hidden />} label="Reported">
+                {stamp(c.created_at)}
               </Fact>
-            )}
-          </dl>
-          <div
-            role="img"
-            aria-label={`Map of ${shortAddress(c.address)}`}
-            className="mt-3 h-40 overflow-hidden rounded-card border border-line"
-          >
-            <Inert className="size-full">
-              <MiniMap lat={c.lat} lng={c.lng} severity={c.final_severity} />
-            </Inert>
-          </div>
+              <Fact icon={<Buildings size={20} aria-hidden />} label="Looked after by">
+                {dept?.name ?? (departments.isLoading ? '…' : 'Being sent to a team')}
+              </Fact>
+              {c.report_count > 1 && (
+                <Fact icon={<Users size={20} aria-hidden />} label="People reporting">
+                  <span className="num">{c.report_count}</span>
+                </Fact>
+              )}
+              {c.resolved_at && (
+                <Fact icon={<SealCheck size={20} aria-hidden />} label="Fixed in">
+                  {durationHuman(c.created_at, c.resolved_at)}
+                </Fact>
+              )}
+            </dl>
+            <div
+              role="img"
+              aria-label={`Map of ${shortAddress(c.address)}`}
+              className="map-quiet mt-1.5 h-40 overflow-hidden rounded-md"
+            >
+              <Inert className="size-full">
+                <MiniMap lat={c.lat} lng={c.lng} severity={c.final_severity} />
+              </Inert>
+            </div>
+          </Card>
         </section>
 
         {/* other people's photos */}
         {photos.length > 1 && (
           <section aria-labelledby="photos-h" className="pt-4">
-            <SectionTitle id="photos-h">Photos from {photos.length} people</SectionTitle>
+            <h2 id="photos-h" className="mb-3 text-heading text-foreground">
+              Photos from {photos.length} people
+            </h2>
             <ul className="-mx-screen flex gap-3 overflow-x-auto px-screen pb-1 no-scrollbar">
               {photos.map((r, n) => (
                 <li key={r.id} className="shrink-0">
@@ -310,7 +321,7 @@ export function ComplaintDetail() {
                     src={r.image_url!}
                     alt={`${r.user_id === user?.id ? 'Your photo' : `Photo ${n + 1} from a neighbour`}, ${timeAgo(r.created_at)}`}
                     loading="lazy"
-                    className="aspect-square w-28 rounded-input border border-line object-cover"
+                    className="aspect-square w-28 rounded-md object-cover"
                   />
                 </li>
               ))}
@@ -321,37 +332,44 @@ export function ComplaintDetail() {
 
       {/* back this report, in thumb reach */}
       {open && (
-        <ActionBar>
+        <ActionArea>
           {mineAlready ? (
-            <p className="flex min-h-control items-center gap-3 text-body text-ink">
-              <Bell size={22} className="shrink-0 text-primary" aria-hidden />
+            <p className="flex items-center gap-3 rounded-md bg-accent/25 p-3.5 text-body text-foreground">
+              <Bell size={22} weight="fill" className="shrink-0" aria-hidden />
               <span>
                 <span className="font-semibold">You’re following this report.</span>{' '}
-                <span className="text-ink2">We’ll tell you when it changes.</span>
+                <span className="text-foreground/80">We’ll tell you when it changes.</span>
               </span>
             </p>
           ) : (
             <>
               {voteError && (
-                <p role="alert" className="mb-3 flex items-start gap-2 text-small text-danger">
+                <p role="alert" className="mb-3 flex items-start gap-2 text-callout text-destructive">
                   <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
                   {voteError}
                 </p>
               )}
               <Button
-                loading={voting || reports.isLoading}
+                size="lg"
+                className="w-full"
                 onClick={backThis}
-                icon={<HandsClapping size={20} aria-hidden />}
+                disabled={voting || reports.isLoading}
+                aria-busy={voting || reports.isLoading}
                 aria-describedby="back-why"
               >
+                {voting || reports.isLoading ? (
+                  <CircleNotch size={20} className="animate-spin" aria-hidden />
+                ) : (
+                  <HandsClapping size={20} aria-hidden />
+                )}
                 I see this too
               </Button>
-              <p id="back-why" className="mt-2 text-center text-tiny text-ink2">
+              <p id="back-why" className="mt-2 text-center text-caption text-muted-foreground">
                 More people affected moves it up the city’s list.
               </p>
             </>
           )}
-        </ActionBar>
+        </ActionArea>
       )}
     </Screen>
   )
@@ -370,53 +388,59 @@ function StatusStrip({ complaint: c, events }: { complaint: Complaint; events: S
   const Ico = resolved ? CheckCircle : rejected ? XCircle : Clock
 
   return (
-    <div className="card p-4">
-      {resolved && <FixVerifiedIllustration className="mx-auto mb-2 max-w-[15rem]" />}
+    <Card className="p-5">
+      {resolved && <FixVerifiedIllustration className="mx-auto mb-3 max-w-[15rem]" />}
       <div className="flex items-center gap-3">
         <span
           className={cn(
-            'grid size-10 shrink-0 place-items-center rounded-full',
-            resolved ? 'bg-primary-tint text-primary' : 'bg-fill text-ink2',
+            'grid size-11 shrink-0 place-items-center rounded-full',
+            resolved ? 'bg-primary text-primary-foreground' : isMoving(c.status) ? 'bg-accent text-accent-foreground' : 'bg-muted text-foreground',
           )}
           aria-hidden
         >
-          <Ico size={22} />
+          <Ico size={22} weight={resolved ? 'bold' : 'regular'} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-label text-ink">
+          <p className="text-headline text-foreground">
             <span className="sr-only">Status: </span>
             {meta.label}
-            <span className="font-normal text-ink2"> · {timeAgo(since)}</span>
+            <span className="font-normal text-muted-foreground"> · {timeAgo(since)}</span>
           </p>
-          <p className="text-small text-ink2">
+          <p className="text-callout text-muted-foreground">
             {resolved && c.resolved_at ? `Fixed in ${durationHuman(c.created_at, c.resolved_at)}` : meta.blurb}
           </p>
         </div>
         {!rejected && (
-          <span className="num shrink-0 text-tiny text-ink2">
+          <span className="num shrink-0 text-caption text-muted-foreground">
             Step {index + 1} of {TIMELINE.length}
           </span>
         )}
       </div>
       {!rejected && (
-        <div className="mt-3 grid grid-cols-5 gap-1" aria-hidden>
+        <div className="mt-4 grid grid-cols-5 gap-1" aria-hidden>
           {TIMELINE.map((s: Status, i) => (
-            <span key={s} className={cn('h-1.5 rounded-full', i <= index ? 'bg-primary' : 'bg-line')} />
+            <span key={s} className={cn('h-1.5 rounded-full', i <= index ? 'bg-foreground' : 'bg-border')} />
           ))}
         </div>
       )}
-    </div>
+    </Card>
   )
 }
 
+/** Still moving (not fixed, not closed): wears the yellow status accent. */
+function isMoving(s: Status) {
+  return s !== 'resolved' && s !== 'rejected'
+}
+
+/** One label/value line (Reference B profile rows), label above value. */
 function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <div className="px-4 py-3">
-      <dt className="flex items-center gap-1.5 text-tiny text-ink2">
-        {icon}
-        {label}
-      </dt>
-      <dd className="mt-0.5 text-body text-ink">{children}</dd>
+    <div className="flex items-start gap-3 px-3.5 py-3">
+      <span className="mt-0.5 shrink-0 text-foreground">{icon}</span>
+      <div className="min-w-0">
+        <dt className="text-caption text-muted-foreground">{label}</dt>
+        <dd className="break-words text-body text-foreground">{children}</dd>
+      </div>
     </div>
   )
 }
