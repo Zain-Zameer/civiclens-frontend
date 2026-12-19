@@ -208,7 +208,16 @@ export function complaintTone(value: number): SeverityTone {
  * ink (all >= 4.5:1 on white and canvas). Screen readers hear "How serious:
  * 4 of 5, High".
  */
-export function ComplaintSeverity({ value, className }: { value: number; className?: string }) {
+export function ComplaintSeverity({
+  value,
+  showLevel,
+  className,
+}: {
+  value: number
+  /** also show the number, matching the map pin ("4 · High") */
+  showLevel?: boolean
+  className?: string
+}) {
   const level = sevLevel(value)
   const meta = SEVERITY[level]
   const Ico = SHAPE_ICON[meta.icon]
@@ -221,7 +230,10 @@ export function ComplaintSeverity({ value, className }: { value: number; classNa
       )}
     >
       <Ico size={14} weight="fill" aria-hidden />
-      <span aria-hidden>{meta.label}</span>
+      <span aria-hidden>
+        {showLevel && <span className="num">{level} · </span>}
+        {meta.label}
+      </span>
       <span className="sr-only">
         How serious: {level} of 5, {meta.label}
       </span>

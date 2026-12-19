@@ -47,7 +47,7 @@ export function EmptyNearbyIllustration({ className, title, animated }: Illustra
       />
       {/* the pin; its tip rests on the roof */}
       <motion.g
-        {...play(on, { y: [-28, 0, -5, 0, 0, -28], opacity: [0, 1, 1, 1, 1, 0] }, { y: 0, opacity: 1 }, loop(3, { times, ease: 'easeOut' }))}
+        {...play(on, { y: [-16, 0, -4, 0, 0, -16], opacity: [0, 1, 1, 1, 1, 0] }, { y: 0, opacity: 1 }, loop(3, { times, ease: 'easeOut' }))}
       >
         <path
           d="M115 82C111 74 101 68 101 58A14 14 0 0 1 129 58C129 68 119 74 115 82Z"

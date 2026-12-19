@@ -1,20 +1,36 @@
-import { ArrowRight, Bell, CircleNotch, Crosshair, HandsClapping, ImageSquare, WarningCircle } from '@phosphor-icons/react'
+import {
+  ArrowRight,
+  Bell,
+  CircleNotch,
+  Crosshair,
+  HandsClapping,
+  ImageSquare,
+  Users,
+  WarningCircle,
+} from '@phosphor-icons/react'
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { EmptyNearbyIllustration } from '../../components/illustrations'
-import { Button, Chip, ErrorState, SeverityMeter, StatusTag } from '../../components/bits'
-import { backProblem } from '../../components/citizen/messages'
-import { ComplaintsMap } from '../../components/MapView'
-import { Sheet } from '../../components/Sheet'
-import { AppBar, Screen } from '../../components/shell'
-import { api } from '../../lib/api'
-import { useComplaintReports, useComplaints, useRealtime } from '../../lib/queries'
-import { useAuth } from '../../lib/store'
-import type { Complaint } from '../../lib/types'
-import { distanceM, prettyDistance, useMyLocation } from '../../lib/useLocation'
-import { CATEGORY, haptic, reference, shortAddress, timeAgo } from '../../lib/ui'
+import { FilterChips, InlineError, ScreenHeader } from '@/components/citizen/blocks'
+import { backProblem } from '@/components/citizen/messages'
+import { StatusBadge } from '@/components/citizen/ReportRow'
+import { EmptyNearbyIllustration } from '@/components/illustrations'
+import { ComplaintsMap } from '@/components/MapView'
+import { ComplaintSeverity } from '@/components/severity'
+import { Sheet } from '@/components/Sheet'
+import { Screen } from '@/components/shell'
+import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
+import { useComplaintReports, useComplaints, useRealtime } from '@/lib/queries'
+import { useAuth } from '@/lib/store'
+import type { Complaint } from '@/lib/types'
+import { CATEGORY, haptic, reference, shortAddress, timeAgo } from '@/lib/ui'
+import { distanceM, prettyDistance, useMyLocation } from '@/lib/useLocation'
+
+/* Map, redesign v2 (target.md §4, Reference B map): the same header and
+   chips as the other tabs, the map in one large rounded pane with floating
+   controls, and a white sheet for the tapped report. */
 
 /** The same three filters, in the same order, as My reports. */
 type Lens = 'all' | 'open' | 'fixed'
@@ -51,26 +67,15 @@ export function Nearby() {
       : `${visible.length} ${lens === 'all' ? '' : lens + ' '}${visible.length === 1 ? 'report' : 'reports'} shown`
 
   return (
-    <Screen scroll={false}>
-      <AppBar title="Map" subtitle={subtitle} />
+    <Screen scroll={false} className="bg-background">
+      <ScreenHeader title="Map" subtitle={subtitle} docTitle="Map" />
 
-      <div role="group" aria-label="Show" className="flex gap-2 overflow-x-auto px-screen pb-3 no-scrollbar">
-        {LENSES.map(([key, label]) => (
-          <Chip
-            key={key}
-            active={lens === key}
-            onClick={() => {
-              haptic(6)
-              setLens(key)
-            }}
-          >
-            {label}
-          </Chip>
-        ))}
+      <div className="pb-3">
+        <FilterChips label="Show" options={LENSES} value={lens} onChange={setLens} />
       </div>
 
-      <div className="relative min-h-0 flex-1 border-t border-line">
-        <div className="absolute inset-0">
+      <div className="relative mx-2 mb-2 min-h-0 flex-1 overflow-hidden rounded-xl bg-muted">
+        <div className="map-quiet absolute inset-0">
           <ComplaintsMap
             complaints={visible}
             center={[position.lat, position.lng]}
@@ -85,16 +90,14 @@ export function Nearby() {
           {complaints.isLoading ? (
             <p
               role="status"
-              className="mx-auto flex w-fit items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-label text-ink shadow-raised"
+              className="mx-auto flex w-fit items-center gap-2 rounded-full bg-card px-4 py-2.5 text-callout font-medium text-foreground shadow-float"
             >
-              <CircleNotch size={18} className="animate-spin text-primary" aria-hidden />
+              <CircleNotch size={18} className="animate-spin" aria-hidden />
               Loading reports…
             </p>
           ) : complaints.isError ? (
-            <div className="pointer-events-auto">
-              <ErrorState
-                compact
-                className="shadow-raised"
+            <div className="pointer-events-auto rounded-lg shadow-float">
+              <InlineError
                 title="Couldn't load reports"
                 body="The map is empty because the reports didn't load, not because there are none."
                 onRetry={() => void complaints.refetch()}
@@ -112,18 +115,19 @@ export function Nearby() {
           ) : null}
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="icon"
           aria-label="Centre the map on me"
           onClick={() => {
             haptic(10)
             setRecenter([position.lat, position.lng])
             if (!precise) toast.info('Using the last place we knew')
           }}
-          className="absolute bottom-8 right-4 z-raised grid size-12 place-items-center rounded-full border border-line bg-surface text-primary shadow-raised press focus-ring"
+          className="absolute bottom-4 right-4 z-raised size-12 border-0 shadow-float"
         >
           <Crosshair size={22} aria-hidden />
-        </button>
+        </Button>
       </div>
 
       <ReportSheet
@@ -186,34 +190,32 @@ function ReportSheet({
     }
   }
 
+  const busy = voting || backers.isLoading
+  const canBack = open && !mine
+
   const footer = c ? (
     <div className="space-y-2">
       {error && (
-        <p role="alert" className="flex items-start gap-2 text-small text-danger">
+        <p role="alert" className="flex items-start gap-2 text-callout text-destructive">
           <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
           {error}
         </p>
       )}
-      {open && !mine && (
-        <Button
-          loading={voting || backers.isLoading}
-          onClick={backThis}
-          icon={<HandsClapping size={20} aria-hidden />}
-        >
+      {canBack && (
+        <Button className="w-full" onClick={backThis} disabled={busy} aria-busy={busy}>
+          {busy ? (
+            <CircleNotch size={20} className="animate-spin" aria-hidden />
+          ) : (
+            <HandsClapping size={20} aria-hidden />
+          )}
           I see this too
         </Button>
       )}
-      <Link
-        to={`/app/complaint/${c.id}`}
-        onClick={onClose}
-        className={
-          open && !mine
-            ? 'inline-flex min-h-control-sm w-full items-center justify-center gap-2 rounded-input px-4 text-label text-ink press focus-ring hover:bg-fill'
-            : 'inline-flex min-h-control w-full items-center justify-center gap-2 rounded-input bg-primary px-5 text-body font-semibold text-on-primary press focus-ring hover:bg-primary-hover'
-        }
-      >
-        Open the full report <ArrowRight size={18} aria-hidden />
-      </Link>
+      <Button asChild variant={canBack ? 'outline' : 'default'} className="w-full">
+        <Link to={`/app/complaint/${c.id}`} onClick={onClose}>
+          Open the full report <ArrowRight size={18} aria-hidden />
+        </Link>
+      </Button>
     </div>
   ) : undefined
 
@@ -231,9 +233,9 @@ function ReportSheet({
       footer={footer}
     >
       {c && (
-        <div className="space-y-4 px-screen pb-4">
+        <div className="space-y-4 px-screen pb-4 pt-1">
           <div className="flex gap-3">
-            <div className="size-thumb shrink-0 overflow-hidden rounded-input border border-line bg-fill">
+            <div className="size-[4.5rem] shrink-0 overflow-hidden rounded-md bg-muted">
               {c.cover_image_url ? (
                 <img
                   src={c.cover_image_url}
@@ -248,22 +250,28 @@ function ReportSheet({
             </div>
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <StatusTag status={c.status} />
-                <span className="num text-tiny text-ink2">{reference(c.id)}</span>
+                <StatusBadge status={c.status} />
+                <span className="num text-caption text-muted-foreground">{reference(c.id)}</span>
               </div>
-              <SeverityMeter value={c.final_severity} />
-              <p className="text-tiny text-ink2">
-                {prettyDistance(distanceM(position, { lat: c.lat, lng: c.lng }))} · {timeAgo(c.created_at)} ·{' '}
-                <span className="num">{c.report_count}</span> {c.report_count === 1 ? 'person' : 'people'}
+              <ComplaintSeverity value={c.final_severity} showLevel />
+              <p className="flex flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
+                <span>{prettyDistance(distanceM(position, { lat: c.lat, lng: c.lng }))}</span>
+                <span aria-hidden>·</span>
+                <span>{timeAgo(c.created_at)}</span>
+                <span aria-hidden>·</span>
+                <span className="inline-flex items-center gap-1">
+                  <Users size={14} aria-hidden />
+                  <span className="num">{c.report_count}</span> {c.report_count === 1 ? 'person' : 'people'}
+                </span>
               </p>
             </div>
           </div>
 
-          {c.ai_summary && <p className="rounded-input bg-fill p-3 text-small text-ink2">{c.ai_summary}</p>}
+          {c.ai_summary && <p className="rounded-md bg-muted p-3 text-callout text-foreground">{c.ai_summary}</p>}
 
           {open && mine && (
-            <p className="flex items-start gap-2 text-small text-ink">
-              <Bell size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+            <p className="flex items-start gap-3 rounded-md bg-accent/25 p-3 text-callout text-foreground">
+              <Bell size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
               <span>
                 <span className="font-semibold">You’re following this report.</span> We’ll tell you when it
                 changes.
