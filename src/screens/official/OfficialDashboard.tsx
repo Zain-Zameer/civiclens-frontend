@@ -1,4 +1,4 @@
-import { CheckCircle, MapTrifold, SignOut } from '@phosphor-icons/react'
+import { CheckCircle, MapTrifold, SignOut, VideoCamera } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -110,6 +110,10 @@ export function OfficialDashboard() {
         subtitle={fullName || 'City operations'}
         right={
           <div className="flex">
+            {/* the live watch: the alerts and reminders land with this officer */}
+            <IconButton label="Live watch" onClick={() => navigate('/official/watch')}>
+              <VideoCamera size={22} />
+            </IconButton>
             <IconButton
               label={showMap ? 'Hide the map' : 'Show the map'}
               onClick={() => setShowMap((m) => !m)}

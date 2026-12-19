@@ -1,0 +1,54 @@
+CivicLens demo photos — credit lines
+====================================
+
+All seven bundled demo images are CC BY or CC BY-SA, so every one of them needs a
+credit wherever it is shown. Paste the matching line onto your slide, or use the
+block at the bottom for a single credits slide. Each image was resized and/or
+re-encoded for this app; see README.md for the details.
+
+hairline-crack.jpg
+  "002 Damaged road surface background - cracked asphalt blacktop in Spain" by
+  Marek Ślusarczyk (Tupungato), CC BY 3.0, via Wikimedia Commons
+
+medium-crack.jpg
+  "Asphalt Cracks" by Tony Webster, CC BY 2.0, via Wikimedia Commons
+
+severe-pothole.jpg
+  "Newport Whitepit Lane pot hole" by Editor5807, CC BY 3.0, via Wikimedia Commons
+
+dangerous-failure.jpg
+  "Deteriorated asphalt" by Bidgee, CC BY-SA 3.0, via Wikimedia Commons
+
+before-repair.jpg
+  "An ominous crack in the road surface" by Oliver Dixon, CC BY-SA 2.0, via
+  Wikimedia Commons
+
+after-repair.jpg
+  "Recently resurfaced road" by Richard Dorrell, CC BY-SA 2.0, via Wikimedia
+  Commons
+
+after-repair-same-spot.jpg
+  Digitally altered by this project from "An ominous crack in the road surface"
+  by Oliver Dixon, CC BY-SA 2.0, via Wikimedia Commons. The crack was painted
+  over to simulate a repair; this is NOT a photograph of a real repair.
+  Share-alike: CC BY-SA 2.0.
+
+
+One-slide version
+-----------------
+
+Demo photos, all via Wikimedia Commons, all modified (resized / re-encoded):
+"002 Damaged road surface background - cracked asphalt blacktop in Spain" by
+Marek Ślusarczyk (Tupungato), CC BY 3.0; "Asphalt Cracks" by Tony Webster,
+CC BY 2.0; "Newport Whitepit Lane pot hole" by Editor5807, CC BY 3.0;
+"Deteriorated asphalt" by Bidgee, CC BY-SA 3.0; "An ominous crack in the road
+surface" by Oliver Dixon, CC BY-SA 2.0; "Recently resurfaced road" by Richard
+Dorrell, CC BY-SA 2.0.
+
+
+Licence links
+-------------
+CC BY 2.0      https://creativecommons.org/licenses/by/2.0
+CC BY 3.0      https://creativecommons.org/licenses/by/3.0
+CC BY-SA 2.0   https://creativecommons.org/licenses/by-sa/2.0
+CC BY-SA 3.0   https://creativecommons.org/licenses/by-sa/3.0

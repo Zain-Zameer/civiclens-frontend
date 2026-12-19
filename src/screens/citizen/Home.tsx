@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, CheckCircle, MapTrifold } from '@phosphor-icons/react'
+import { ArrowRight, Camera, CheckCircle, MapTrifold, VideoCamera } from '@phosphor-icons/react'
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -65,6 +65,25 @@ export function Home() {
               }}
             >
               <Camera size={22} weight="fill" aria-hidden /> Take a photo
+            </Button>
+          </section>
+
+          {/* the new live watch: a camera left pointing at one spot over time */}
+          <section className="card mt-4 p-5">
+            <h2 className="text-section text-ink">Watch a spot</h2>
+            <p className="mt-1.5 text-body text-ink2">
+              Point the camera at a crack or a pothole and CivicLens keeps checking it, estimates
+              how long it has left, and reminds the city until it is fixed.
+            </p>
+            <Button
+              variant="secondary"
+              className="mt-4"
+              onClick={() => {
+                haptic(10)
+                navigate('/app/watch')
+              }}
+            >
+              <VideoCamera size={22} weight="fill" aria-hidden /> Open live watch
             </Button>
           </section>
 

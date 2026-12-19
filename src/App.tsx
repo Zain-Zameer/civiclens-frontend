@@ -15,6 +15,8 @@ import { MyReports } from './screens/citizen/MyReports'
 import { Nearby } from './screens/citizen/Nearby'
 import { Profile } from './screens/citizen/Profile'
 import { ReportFlow } from './screens/citizen/ReportFlow'
+import { MonitorDashboard } from './screens/monitor/MonitorDashboard'
+import { WatchScreen } from './screens/monitor/WatchScreen'
 import { OfficialComplaint } from './screens/official/OfficialComplaint'
 import { OfficialDashboard } from './screens/official/OfficialDashboard'
 
@@ -176,6 +178,26 @@ export default function App() {
             }
           />
 
+          {/* ------------------------------------- live watch (CCTV mode) */}
+          {/* The camera screen and its dashboard are full-screen: no tab bar,
+              because the feed should use the whole phone. */}
+          <Route
+            path="/app/watch"
+            element={
+              <RequireRole role="citizen">
+                <WatchScreen />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/app/watch/:id"
+            element={
+              <RequireRole role="citizen">
+                <MonitorDashboard />
+              </RequireRole>
+            }
+          />
+
           {/* ------------------------------------------------ official */}
           <Route
             path="/official"
@@ -190,6 +212,24 @@ export default function App() {
             element={
               <RequireRole role="official">
                 <OfficialComplaint />
+              </RequireRole>
+            }
+          />
+          {/* The area official gets the same two screens: alerts are addressed
+              to them, so they need the watch and the monitoring dashboard. */}
+          <Route
+            path="/official/watch"
+            element={
+              <RequireRole role="official">
+                <WatchScreen />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/official/watch/:id"
+            element={
+              <RequireRole role="official">
+                <MonitorDashboard />
               </RequireRole>
             }
           />

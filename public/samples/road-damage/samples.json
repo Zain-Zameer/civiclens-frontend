@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "id": "hairline-close-up",
+      "name": "Hairline crack (close-up)",
+      "file": "hairline-close-up.jpg",
+      "url": "/samples/road-damage/hairline-close-up.jpg",
+      "asset_type": "road",
+      "expected_severity": "minor",
+      "note": "A single fine crack with a coin for scale. Should grade minor and be logged without alerting anyone. Drawn on real asphalt by make_hairline_sample.py, not a photograph of a hairline crack.",
+      "role": "damage"
+    },
+    {
+      "id": "hairline-crack",
+      "name": "Fine crack network",
+      "file": "hairline-crack.jpg",
+      "url": "/samples/road-damage/hairline-crack.jpg",
+      "asset_type": "road",
+      "expected_severity": "medium",
+      "note": "Several fine cracks joining and branching across the surface.",
+      "role": "damage"
+    },
+    {
+      "id": "medium-crack",
+      "name": "Medium crack",
+      "file": "medium-crack.jpg",
+      "url": "/samples/road-damage/medium-crack.jpg",
+      "asset_type": "road",
+      "expected_severity": "severe",
+      "note": "Open, branching cracks with plants growing through. Graded severe in practice.",
+      "role": "damage"
+    },
+    {
+      "id": "severe-pothole",
+      "name": "Severe pothole",
+      "file": "severe-pothole.jpg",
+      "url": "/samples/road-damage/severe-pothole.jpg",
+      "asset_type": "road",
+      "expected_severity": "severe",
+      "note": "A real pothole with broken edges and loose stone in a traffic lane.",
+      "role": "damage"
+    },
+    {
+      "id": "dangerous-failure",
+      "name": "Failed surface",
+      "file": "dangerous-failure.jpg",
+      "url": "/samples/road-damage/dangerous-failure.jpg",
+      "asset_type": "road",
+      "expected_severity": "severe",
+      "note": "Alligator cracking has broken the whole surface into loose plates. Graded severe, not dangerous: there is no open hole yet.",
+      "role": "damage"
+    },
+    {
+      "id": "before-repair",
+      "name": "Before repair",
+      "file": "before-repair.jpg",
+      "url": "/samples/road-damage/before-repair.jpg",
+      "asset_type": "road",
+      "expected_severity": "medium",
+      "note": "The \"before\" half of the before/after check: a cracked lane surface.",
+      "role": "before"
+    },
+    {
+      "id": "after-repair-same-spot",
+      "name": "Repaired (same spot)",
+      "file": "after-repair-same-spot.jpg",
+      "url": "/samples/road-damage/after-repair-same-spot.jpg",
+      "asset_type": "road",
+      "expected_severity": null,
+      "note": "Proof photo that should PASS: the \"before\" photo with the crack sealed. Digitally altered by make_repaired_sample.py, not a photograph of a real repair.",
+      "role": "after"
+    },
+    {
+      "id": "after-repair",
+      "name": "Repaired (different road)",
+      "file": "after-repair.jpg",
+      "url": "/samples/road-damage/after-repair.jpg",
+      "asset_type": "road",
+      "expected_severity": null,
+      "note": "Proof photo that should FAIL: a freshly resurfaced lane, but a different road from the \"before\" photo, so the check should say the location does not match and keep the case open.",
+      "role": "after"
+    }
+  ]
+}

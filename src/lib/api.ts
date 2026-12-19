@@ -25,7 +25,9 @@ function messageFrom(detail: unknown, fallback: string): string {
   return fallback
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Shared by `api` below and by `lib/monitoring.ts`: one place that knows the
+ *  base URL, the bearer token and how a CivicLens error turns into a sentence. */
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await accessToken()
   const headers = new Headers(init.headers)
   if (token) headers.set('Authorization', `Bearer ${token}`)
