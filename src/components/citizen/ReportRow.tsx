@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { CategoryIcon } from '@/components/bits'
@@ -32,11 +32,14 @@ export function ReportRow({
   complaint,
   to,
   updated,
+  footer,
   className,
 }: {
   complaint: Complaint
   to: string
   updated?: boolean
+  /** a line under the row, aligned with the text (e.g. the citizen's note) */
+  footer?: ReactNode
   className?: string
 }) {
   const thumb = useRef<HTMLSpanElement>(null)
@@ -97,6 +100,7 @@ export function ReportRow({
 
         <StatusBadge status={complaint.status} className="self-start mt-px" />
       </Link>
+      {footer && <div className="-mt-1.5 pb-3.5 pl-[4.75rem] pr-4">{footer}</div>}
     </motion.div>
   )
 }

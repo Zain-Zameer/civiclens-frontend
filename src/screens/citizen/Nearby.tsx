@@ -1,8 +1,9 @@
-import { ArrowRight, Bell, CircleNotch, Crosshair, HandsClapping, ImageSquare, MapPin, WarningCircle } from '@phosphor-icons/react'
+import { ArrowRight, Bell, CircleNotch, Crosshair, HandsClapping, ImageSquare, WarningCircle } from '@phosphor-icons/react'
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { EmptyNearbyIllustration } from '../../components/illustrations'
 import { Button, Chip, ErrorState, SeverityMeter, StatusTag } from '../../components/bits'
 import { backProblem } from '../../components/citizen/messages'
 import { ComplaintsMap } from '../../components/MapView'
@@ -101,13 +102,13 @@ export function Nearby() {
               />
             </div>
           ) : visible.length === 0 ? (
-            <p
+            <div
               role="status"
-              className="mx-auto flex w-fit max-w-full items-start gap-2 rounded-card border border-line bg-surface px-4 py-3 text-small text-ink shadow-raised"
+              className="mx-auto flex w-full max-w-[18rem] flex-col items-center rounded-lg bg-card px-4 pb-4 pt-2 text-center shadow-float"
             >
-              <MapPin size={18} className="mt-0.5 shrink-0 text-ink2" aria-hidden />
-              {EMPTY[lens]}
-            </p>
+              <EmptyNearbyIllustration className="max-w-[13rem]" />
+              <p className="mt-1 text-callout text-foreground">{EMPTY[lens]}</p>
+            </div>
           ) : null}
         </div>
 

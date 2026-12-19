@@ -32,6 +32,7 @@ import {
 import { StepIndicator } from '../../components/citizen/StepIndicator'
 import { scanProblem, sendProblem, type Problem } from '../../components/citizen/messages'
 import { PinPicker } from '../../components/MapView'
+import { ReportSentIllustration } from '../../components/illustrations'
 import { Sheet } from '../../components/Sheet'
 import { AppBar, Screen } from '../../components/shell'
 import { api } from '../../lib/api'
@@ -779,16 +780,15 @@ function SentView({
   const c = sent.complaint
   return (
     <div className="flex-1 px-screen pb-6">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: dur.slow, ease }}
+        className="mb-5 rounded-lg bg-card px-6 py-3"
+      >
+        <ReportSentIllustration className="mx-auto max-w-[16rem]" />
+      </motion.div>
       <div className="flex items-start gap-3">
-        <motion.span
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: dur.slow, ease }}
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-tint text-primary"
-          aria-hidden
-        >
-          <SealCheck size={28} />
-        </motion.span>
         <div className="min-w-0">
           <h2 className="text-section text-ink">
             {sent.merged ? 'Added to an open report' : 'Thank you, it’s with the city'}

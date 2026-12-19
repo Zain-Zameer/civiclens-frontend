@@ -3,13 +3,13 @@ import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { CategoryIcon } from '@/components/bits'
+import { InlineError, ScreenHeader, SectionHeader } from '@/components/citizen/blocks'
 import { Inert } from '@/components/citizen/Inert'
 import { ReportRow } from '@/components/citizen/ReportRow'
 import { ComplaintsMap } from '@/components/MapView'
 import { PullToRefresh } from '@/components/PullToRefresh'
-import { Screen, Staggered, useDocumentTitle } from '@/components/shell'
+import { Screen, Staggered } from '@/components/shell'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useComplaints, useMyReports, useRealtime } from '@/lib/queries'
@@ -29,7 +29,6 @@ export function Home() {
   const mine = useMyReports(user?.id)
   const unread = useUpdates((s) => s.unread)
   useRealtime(['complaints', 'status_events'])
-  useDocumentTitle('Home')
 
   const open = useMemo(
     () => (complaints.data ?? []).filter((c) => c.status !== 'resolved' && c.status !== 'rejected'),
@@ -63,31 +62,33 @@ export function Home() {
       .filter(Boolean)
       .slice(0, 2)
       .map((p) => p[0]!.toUpperCase())
-      .join('') || (user?.email?.[0]?.toUpperCase() ?? '')
+      .join('') ||
+    (user?.email?.[0]?.toUpperCase() ?? '')
 
   const latest = myCases[0]?.complaint ?? null
 
   return (
     <Screen scroll={false} className="bg-background">
-      <header className="z-sticky flex items-center gap-3 bg-background px-screen pb-3 pt-[max(env(safe-area-inset-top),1.25rem)]">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-title text-foreground outline-none">{title}</h1>
-          <p className="text-callout text-muted-foreground">Welcome to CivicLens</p>
-        </div>
-        <Link
-          to="/app/profile"
-          aria-label="Your profile"
-          onClick={() => haptic(8)}
-          className="shrink-0 rounded-full press focus-ring"
-        >
-          <Avatar className="size-11 border-2 border-card shadow-float">
-            {avatarUrl && <AvatarImage src={avatarUrl} alt="" className="object-cover" />}
-            <AvatarFallback className="bg-card text-headline text-foreground">
-              {initials || <User size={20} aria-hidden />}
-            </AvatarFallback>
-          </Avatar>
-        </Link>
-      </header>
+      <ScreenHeader
+        title={title}
+        subtitle="Welcome to CivicLens"
+        docTitle="Home"
+        right={
+          <Link
+            to="/app/profile"
+            aria-label="Your profile"
+            onClick={() => haptic(8)}
+            className="shrink-0 rounded-full press focus-ring"
+          >
+            <Avatar className="size-11 border-2 border-card shadow-float">
+              {avatarUrl && <AvatarImage src={avatarUrl} alt="" className="object-cover" />}
+              <AvatarFallback className="bg-card text-headline text-foreground">
+                {initials || <User size={20} aria-hidden />}
+              </AvatarFallback>
+            </Avatar>
+          </Link>
+        }
+      />
 
       <PullToRefresh
         onRefresh={async () => {
@@ -98,7 +99,11 @@ export function Home() {
           {/* status hero + the two things a citizen comes here to do */}
           <div className="space-y-3">
             {mine.isLoading ? (
-              <div className="h-[11.5rem] animate-pulse rounded-lg bg-card" role="status" aria-label="Loading your latest report" />
+              <div
+                className="h-[11.5rem] animate-pulse rounded-lg bg-card"
+                role="status"
+                aria-label="Loading your latest report"
+              />
             ) : latest ? (
               <StatusHero complaint={latest} updated={!!unread[latest.id]} />
             ) : (
@@ -205,7 +210,10 @@ export function Home() {
                   </div>
                 </Inert>
                 <span className="flex items-center gap-3 px-4 py-3.5">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-muted text-foreground" aria-hidden>
+                  <span
+                    className="grid size-11 shrink-0 place-items-center rounded-full bg-muted text-foreground"
+                    aria-hidden
+                  >
                     <MapTrifold size={22} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -292,7 +300,11 @@ function StatusHero({ complaint, updated }: { complaint: Complaint; updated: boo
             {TIMELINE.map((s, i) => (
               <span
                 key={s}
-                className={i <= step ? 'h-1 flex-1 rounded-full bg-accent-foreground' : 'h-1 flex-1 rounded-full bg-accent-foreground/20'}
+                className={
+                  i <= step
+                    ? 'h-1 flex-1 rounded-full bg-accent-foreground'
+                    : 'h-1 flex-1 rounded-full bg-accent-foreground/20'
+                }
               />
             ))}
           </span>
@@ -355,42 +367,11 @@ function ActionTile({
         {icon}
       </span>
       <span className="mt-auto block pt-4 text-headline">{title}</span>
-      <span className={ink ? 'block text-caption text-primary-foreground/75' : 'block text-caption text-muted-foreground'}>
+      <span
+        className={ink ? 'block text-caption text-primary-foreground/75' : 'block text-caption text-muted-foreground'}
+      >
         {body}
       </span>
     </Link>
   )
 }
-
-function SectionHeader({ id, to, children }: { id: string; to?: string; children: ReactNode }) {
-  return (
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 id={id} className="text-heading text-foreground">
-        {children}
-      </h2>
-      {to && (
-        <Button asChild variant="outline" size="sm" className="h-8 gap-1 px-3 font-medium">
-          <Link to={to} onClick={() => haptic(8)}>
-            See all
-            <CaretRight size={14} weight="bold" aria-hidden />
-          </Link>
-        </Button>
-      )}
-    </div>
-  )
-}
-
-function InlineError({ title, onRetry, retrying }: { title: string; onRetry: () => void; retrying: boolean }) {
-  return (
-    <Card className="flex items-center gap-3 p-4" role="alert">
-      <div className="min-w-0 flex-1">
-        <p className="text-headline text-foreground">{title}</p>
-        <p className="text-callout text-muted-foreground">Check your connection and try again.</p>
-      </div>
-      <Button variant="outline" size="sm" onClick={onRetry} disabled={retrying}>
-        {retrying ? 'Trying…' : 'Try again'}
-      </Button>
-    </Card>
-  )
-}
-

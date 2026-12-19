@@ -7,9 +7,9 @@ export function CctvIdleIllustration({ className, title, animated }: Illustratio
     <Frame className={className} title={title}>
       <Blob />
       <Ground />
-      <Road x={24} y={146} w={192} h={26} />
+      <Road x={84} y={146} w={136} h={26} />
 
-      {/* pole and arm */}
+      {/* pole on the verge beside the road, arm reaching over it */}
       <rect x={56} y={52} width={8} height={120} rx={4} fill={C.white} {...line} />
       <rect x={48} y={168} width={24} height={7} rx={3.5} fill={C.ink} {...line} />
       <rect x={60} y={56} width={28} height={7} rx={3.5} fill={C.white} {...line} />

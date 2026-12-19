@@ -459,13 +459,17 @@ export function SkeletonCard() {
 
 export function EmptyState({
   icon,
+  illustration,
   title,
   body,
   action,
   as: H = 'h2',
   className,
 }: {
-  icon: ReactNode
+  icon?: ReactNode
+  /** a scene from components/illustrations; replaces the icon and sits on a
+   *  white card so its canvas blob reads against the screen background */
+  illustration?: ReactNode
   title: string
   body: string
   action?: ReactNode
@@ -473,8 +477,18 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-col items-center px-6 py-10 text-center', className)}>
-      <div className="mb-4 grid size-14 place-items-center rounded-full bg-fill text-ink2">{icon}</div>
+    <div
+      className={cn(
+        'flex flex-col items-center text-center',
+        illustration ? 'rounded-lg bg-card px-5 pb-6 pt-4' : 'px-6 py-10',
+        className,
+      )}
+    >
+      {illustration ? (
+        <div className="mb-2 w-full max-w-[16rem]">{illustration}</div>
+      ) : (
+        <div className="mb-4 grid size-14 place-items-center rounded-full bg-fill text-ink2">{icon}</div>
+      )}
       <H className="text-section text-ink">{title}</H>
       <p className="mt-1.5 max-w-prose text-body text-ink2">{body}</p>
       {action && <div className="mt-5 w-full max-w-xs">{action}</div>}

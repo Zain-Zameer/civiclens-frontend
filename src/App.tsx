@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useOutlet } from 'react-router-dom'
 
 import { StatusNotifier } from './components/citizen/StatusNotifier'
+import { SplashIllustration } from './components/illustrations'
 import { PhoneFrame, RouteFocus, Wordmark } from './components/shell'
 import { OfficialTabBar, TabBar } from './components/TabBar'
 import { useAuth } from './lib/store'
@@ -32,7 +33,8 @@ const IllustrationsPage = import.meta.env.DEV ? lazy(() => import('./dev/Illustr
 
 function Splash() {
   return (
-    <div role="status" className="flex flex-1 flex-col items-center justify-center gap-5">
+    <div role="status" className="flex flex-1 flex-col items-center justify-center gap-5 bg-card px-screen">
+      <SplashIllustration className="w-full max-w-[17rem]" />
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: dur.base }}>
         <Wordmark className="scale-125" />
       </motion.div>

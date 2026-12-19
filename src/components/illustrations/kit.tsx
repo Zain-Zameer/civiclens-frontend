@@ -22,6 +22,8 @@ export const C = {
   white: '#FFFFFF',
   canvas: '#F2F4F5',
   shade: '#E3E6E8',
+  /** road surface: dark asphalt so roads never read as input boxes */
+  asphalt: '#3A3A3A',
   skin: { light: '#F1C9A5', mid: '#D49A6A', deep: '#9A6241' },
 } as const
 
@@ -90,6 +92,7 @@ export function Frame({
     <svg
       viewBox="0 36 240 152"
       fill="none"
+      overflow="visible"
       className={cn('illo block h-auto w-full', className)}
       role={title ? 'img' : undefined}
       aria-hidden={title ? undefined : true}
@@ -163,7 +166,7 @@ export function Limb({
   )
 }
 
-/** A straight road band with yellow lane dashes; optionally cracked. */
+/** A straight asphalt road with yellow lane dashes; optionally cracked. */
 export function Road({
   x = 24,
   y = 140,
@@ -184,12 +187,13 @@ export function Road({
   }
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} rx={10} fill={C.white} {...line} />
+      <rect x={x} y={y} width={w} height={h} rx={10} fill={C.asphalt} {...line} />
       {dashes.map((dx) => (
         <rect key={dx} x={dx} y={y + h / 2 - 2} width={14} height={4} rx={2} fill={C.yellow} />
       ))}
+      {/* light crack lines so they read on the dark surface */}
       {crackAt !== undefined && (
-        <g {...line}>
+        <g {...line} stroke={C.white}>
           <path d={`M${crackAt - 6} ${y + 3}l6 7-5 5 8 6-3 5`} />
           <path d={`M${crackAt + 1} ${y + 15}l9-2 4 3`} />
           <path d={`M${crackAt - 2} ${y + 10}l-8 3`} />

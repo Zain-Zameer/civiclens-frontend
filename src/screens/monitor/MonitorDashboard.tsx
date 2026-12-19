@@ -23,7 +23,7 @@
  * POLL_MS below.
  */
 
-import { ArrowClockwise, Binoculars, CircleNotch, Ruler, VideoCamera } from '@phosphor-icons/react'
+import { ArrowClockwise, CircleNotch, Ruler, VideoCamera } from '@phosphor-icons/react'
 import { useReducedMotion } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -38,6 +38,7 @@ import {
   SectionTitle,
   Skeleton,
 } from '../../components/bits'
+import { CctvIdleIllustration } from '../../components/illustrations'
 import { EstimateCard } from '../../components/monitor/EstimateCard'
 import { NotificationLog, sentAlerts } from '../../components/monitor/NotificationLog'
 import { ProofVerdict } from '../../components/monitor/ProofPanel'
@@ -247,7 +248,7 @@ export function MonitorDashboard() {
   if (nothingWatched) {
     body = (
       <EmptyState
-        icon={<Binoculars size={30} aria-hidden />}
+        illustration={<CctvIdleIllustration />}
         title="Nothing is being watched yet"
         body="Start a live watch, or run the demo with sample photos. The dashboard fills in as soon as something is analysed."
         action={

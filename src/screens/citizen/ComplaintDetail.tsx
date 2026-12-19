@@ -17,6 +17,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { BeforeAfter } from '../../components/BeforeAfter'
+import { FixVerifiedIllustration } from '../../components/illustrations'
 import {
   ActionBar,
   Button,
@@ -370,6 +371,7 @@ function StatusStrip({ complaint: c, events }: { complaint: Complaint; events: S
 
   return (
     <div className="card p-4">
+      {resolved && <FixVerifiedIllustration className="mx-auto mb-2 max-w-[15rem]" />}
       <div className="flex items-center gap-3">
         <span
           className={cn(
