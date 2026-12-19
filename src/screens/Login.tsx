@@ -1,14 +1,22 @@
+import { CircleNotch } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { ActionBar, Button, ErrorState, Field, TextLink } from '../components/bits'
-import { authProblem } from '../components/citizen/messages'
-import { PasswordToggle } from '../components/citizen/PasswordToggle'
-import { Screen, Wordmark, useDocumentTitle } from '../components/shell'
-import { useAuth } from '../lib/store'
-import { supabase } from '../lib/supabase'
-import { haptic } from '../lib/ui'
+import { AuthField, FormError } from '@/components/auth/AuthField'
+import { ActionArea } from '@/components/citizen/blocks'
+import { authProblem } from '@/components/citizen/messages'
+import { PasswordToggle } from '@/components/citizen/PasswordToggle'
+import { SplashIllustration } from '@/components/illustrations'
+import { Screen, Wordmark, useDocumentTitle } from '@/components/shell'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { useAuth } from '@/lib/store'
+import { supabase } from '@/lib/supabase'
+import { haptic } from '@/lib/ui'
+
+/* Log in, redesign v2: wordmark, a small scene, the title, the two fields on
+   a white card, and the ink button in the sticky action area. */
 
 export function Login() {
   useDocumentTitle('Log in')
@@ -64,20 +72,24 @@ export function Login() {
   }
 
   return (
-    <Screen>
+    <Screen className="bg-background">
       <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
         <div className="flex-1 px-screen pb-6">
-          <div className="pb-8 pt-3 safe-top">
+          <div className="pb-4 pt-3 safe-top">
             <Wordmark />
           </div>
 
-          <h1 className="text-title text-ink">Welcome back</h1>
-          <p className="mt-2 max-w-prose text-body text-ink2">
+          <div className="rounded-lg bg-card px-6 py-2">
+            <SplashIllustration className="mx-auto max-w-[13rem]" />
+          </div>
+
+          <h1 className="mt-6 text-display text-foreground outline-none">Welcome back</h1>
+          <p className="mt-1.5 max-w-prose text-body text-muted-foreground">
             Log in to follow your reports and see what the city has fixed.
           </p>
 
-          <div className="mt-8 space-y-5">
-            <Field
+          <Card className="mt-5 space-y-4 p-5">
+            <AuthField
               label="Email"
               type="email"
               inputMode="email"
@@ -92,7 +104,7 @@ export function Login() {
               error={errors.email}
               showErrors={tried}
             />
-            <Field
+            <AuthField
               label="Password"
               type={show ? 'text' : 'password'}
               value={password}
@@ -105,20 +117,22 @@ export function Login() {
               showErrors={tried}
               right={<PasswordToggle shown={show} onToggle={() => setShow((v) => !v)} />}
             />
-          </div>
+          </Card>
         </div>
 
-        <ActionBar>
-          {serverError && (
-            <ErrorState compact className="mb-3" title="Couldn't log you in" body={serverError} />
-          )}
-          <Button type="submit" loading={busy}>
+        <ActionArea>
+          {serverError && <FormError title="Couldn't log you in" body={serverError} />}
+          <Button type="submit" size="lg" className="w-full" disabled={busy} aria-busy={busy}>
+            {busy && <CircleNotch size={20} className="animate-spin" aria-hidden />}
             Log in
           </Button>
-          <p className="mt-1 text-center text-body text-ink2">
-            New here? <TextLink to="/signup">Create an account</TextLink>
+          <p className="mt-2 text-center text-callout text-muted-foreground">
+            New here?{' '}
+            <Link to="/signup" className="rounded-sm font-semibold text-foreground underline underline-offset-4 focus-ring">
+              Create an account
+            </Link>
           </p>
-        </ActionBar>
+        </ActionArea>
       </form>
     </Screen>
   )

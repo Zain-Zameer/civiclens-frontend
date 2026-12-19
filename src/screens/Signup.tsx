@@ -1,24 +1,29 @@
+import { CircleNotch, LockSimple } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { ActionBar, Button, ErrorState, Field, TextLink } from '../components/bits'
-import { authProblem } from '../components/citizen/messages'
-import { PasswordToggle } from '../components/citizen/PasswordToggle'
-import { Screen, Wordmark, useDocumentTitle } from '../components/shell'
-import { useAuth } from '../lib/store'
-import { supabase } from '../lib/supabase'
-import { cn, dur, ease, haptic } from '../lib/ui'
+import { AuthField, FormError } from '@/components/auth/AuthField'
+import { ActionArea } from '@/components/citizen/blocks'
+import { authProblem } from '@/components/citizen/messages'
+import { PasswordToggle } from '@/components/citizen/PasswordToggle'
+import { Screen, Wordmark, useDocumentTitle } from '@/components/shell'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { useAuth } from '@/lib/store'
+import { supabase } from '@/lib/supabase'
+import { dur, ease, haptic } from '@/lib/ui'
+import { cn } from '@/lib/utils'
 
 /* Three plain steps after the 8-character minimum. The number of filled
    segments and the word carry the meaning; colour only reinforces it, and the
-   word uses the -ink tone so it passes AA on the page. */
+   word uses the severity inks so it passes AA on the card. */
 const STRENGTH = [
-  { label: 'Too short', bar: 'bg-sev5', text: 'text-sev5-ink' },
-  { label: 'Okay', bar: 'bg-sev3', text: 'text-sev3-ink' },
-  { label: 'Good', bar: 'bg-sev2', text: 'text-sev2-ink' },
-  { label: 'Strong', bar: 'bg-primary', text: 'text-primary' },
+  { label: 'Too short', bar: 'bg-severity-dangerous', text: 'text-severity-dangerous' },
+  { label: 'Okay', bar: 'bg-severity-medium', text: 'text-severity-medium' },
+  { label: 'Good', bar: 'bg-severity-minor', text: 'text-severity-minor' },
+  { label: 'Strong', bar: 'bg-foreground', text: 'text-foreground' },
 ] as const
 
 function strength(pw: string) {
@@ -44,11 +49,11 @@ function StrengthBar({ value }: { value: string }) {
           {[0, 1, 2].map((n) => (
             <span
               key={n}
-              className={cn('h-1.5 flex-1 rounded-full transition-colors duration-base ease-out', n < step ? s.bar : 'bg-line')}
+              className={cn('h-1.5 flex-1 rounded-full transition-colors duration-base ease-out', n < step ? s.bar : 'bg-border')}
             />
           ))}
         </div>
-        <span className={cn('text-tiny font-semibold', s.text)} aria-live="polite">
+        <span className={cn('text-caption font-semibold', s.text)} aria-live="polite">
           <span className="sr-only">Password strength: </span>
           {s.label}
         </span>
@@ -122,20 +127,20 @@ export function Signup() {
   const clear = () => serverError && setServerError(null)
 
   return (
-    <Screen>
+    <Screen className="bg-background">
       <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
         <div className="flex-1 px-screen pb-6">
-          <div className="pb-8 pt-3 safe-top">
+          <div className="pb-6 pt-3 safe-top">
             <Wordmark />
           </div>
 
-          <h1 className="text-title text-ink">Create your account</h1>
-          <p className="mt-2 max-w-prose text-body text-ink2">
+          <h1 className="text-display text-foreground outline-none">Create your account</h1>
+          <p className="mt-1.5 max-w-prose text-body text-muted-foreground">
             We will email you a 6-digit code to check it is you.
           </p>
 
-          <div className="mt-8 space-y-5">
-            <Field
+          <Card className="mt-5 space-y-4 p-5">
+            <AuthField
               label="Full name"
               value={name}
               onChange={(e) => {
@@ -147,7 +152,7 @@ export function Signup() {
               error={errors.name}
               showErrors={tried}
             />
-            <Field
+            <AuthField
               label="Email"
               type="email"
               inputMode="email"
@@ -163,7 +168,7 @@ export function Signup() {
               showErrors={tried}
             />
             <div>
-              <Field
+              <AuthField
                 label="Password"
                 type={show ? 'text' : 'password'}
                 value={password}
@@ -179,30 +184,35 @@ export function Signup() {
               />
               {password.length > 0 && <StrengthBar value={password} />}
             </div>
+          </Card>
 
-            <p className="text-small text-ink2">
-              Your photos are used only to get the problem fixed. Reports appear on the public map; your
-              email never does.
-            </p>
-          </div>
+          <p className="mt-4 flex items-start gap-3 px-1 text-callout text-muted-foreground">
+            <LockSimple size={18} className="mt-0.5 shrink-0 text-foreground" aria-hidden />
+            <span>
+              Your photos are used only to get the problem fixed. Reports appear on the public map; your email never
+              does.
+            </span>
+          </p>
         </div>
 
-        <ActionBar>
+        <ActionArea>
           {serverError && (
-            <ErrorState
-              compact
-              className="mb-3"
+            <FormError
               title={serverError.exists ? 'You already have an account' : "Couldn't create your account"}
               body={serverError.text}
             />
           )}
-          <Button type="submit" loading={busy}>
+          <Button type="submit" size="lg" className="w-full" disabled={busy} aria-busy={busy}>
+            {busy && <CircleNotch size={20} className="animate-spin" aria-hidden />}
             Send my code
           </Button>
-          <p className="mt-1 text-center text-body text-ink2">
-            Already have an account? <TextLink to="/login">Log in</TextLink>
+          <p className="mt-2 text-center text-callout text-muted-foreground">
+            Already have an account?{' '}
+            <Link to="/login" className="rounded-sm font-semibold text-foreground underline underline-offset-4 focus-ring">
+              Log in
+            </Link>
           </p>
-        </ActionBar>
+        </ActionArea>
       </form>
     </Screen>
   )

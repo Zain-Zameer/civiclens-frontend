@@ -1,16 +1,21 @@
-import { CheckCircle, EnvelopeSimple } from '@phosphor-icons/react'
+import { Check, CircleNotch, EnvelopeSimple } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { ActionBar, Button, TextLink } from '../components/bits'
-import { authProblem } from '../components/citizen/messages'
-import { OtpInput } from '../components/OtpInput'
-import { AppBar, Screen } from '../components/shell'
-import { useAuth } from '../lib/store'
-import { supabase } from '../lib/supabase'
-import { dur, ease, haptic } from '../lib/ui'
+import { ActionArea, FlowHeader } from '@/components/citizen/blocks'
+import { authProblem } from '@/components/citizen/messages'
+import { OtpInput } from '@/components/OtpInput'
+import { Screen, useDocumentTitle } from '@/components/shell'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { useAuth } from '@/lib/store'
+import { supabase } from '@/lib/supabase'
+import { dur, ease, haptic } from '@/lib/ui'
+
+/* Enter your code, redesign v2: round-back header, the "we sent a code" card,
+   six white code boxes, and Confirm + resend in the sticky action area. */
 
 const RESEND_SECONDS = 60
 
@@ -92,13 +97,12 @@ export function VerifyOtp() {
   }
 
   return (
-    <Screen>
-      <AppBar
-        title={done ? 'Email confirmed' : 'Enter your code'}
-        large
-        back={!done}
-        onBack={() => navigate(from, { replace: true })}
-      />
+    <Screen className="bg-background">
+      {done ? (
+        <DoneHeader />
+      ) : (
+        <FlowHeader title="Enter your code" onBack={() => navigate(from, { replace: true })} />
+      )}
 
       <AnimatePresence mode="wait" initial={false}>
         {done ? (
@@ -109,10 +113,10 @@ export function VerifyOtp() {
             transition={{ duration: dur.slow, ease }}
             className="flex flex-1 flex-col items-center justify-center px-screen pb-20 text-center"
           >
-            <span className="grid size-20 place-items-center rounded-full bg-primary-tint text-primary" aria-hidden>
-              <CheckCircle size={44} />
+            <span className="grid size-20 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden>
+              <Check size={40} weight="bold" />
             </span>
-            <p role="status" className="mt-6 text-lede text-ink2">
+            <p role="status" className="mt-6 text-body text-muted-foreground">
               <span className="sr-only">Email confirmed. </span>
               Taking you into CivicLens…
             </p>
@@ -129,18 +133,20 @@ export function VerifyOtp() {
             }}
           >
             <div className="flex-1 px-screen pb-6">
-              <div className="flex items-start gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-input bg-primary-tint text-primary" aria-hidden>
-                  <EnvelopeSimple size={24} />
+              <Card className="flex items-start gap-3 p-4">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground" aria-hidden>
+                  <EnvelopeSimple size={22} weight="fill" />
                 </span>
-                <p className="min-w-0 text-body text-ink2">
+                <p className="min-w-0 text-body text-muted-foreground">
                   We sent a 6-digit code to{' '}
-                  <span className="break-all font-semibold text-ink">{pendingEmail}</span>.{' '}
-                  <TextLink to={from}>Use a different email</TextLink>
+                  <span className="break-all font-semibold text-foreground">{pendingEmail}</span>.{' '}
+                  <Link to={from} className="rounded-sm font-semibold text-foreground underline underline-offset-4 focus-ring">
+                    Use a different email
+                  </Link>
                 </p>
-              </div>
+              </Card>
 
-              <div className="mt-8">
+              <div className="mt-6">
                 <OtpInput
                   value={code}
                   onChange={(v) => {
@@ -152,31 +158,54 @@ export function VerifyOtp() {
                   disabled={busy}
                   describedBy="otp-msg"
                 />
-                <p id="otp-msg" className="mt-3 min-h-6 text-small text-danger" role={error ? 'alert' : undefined}>
+                <p id="otp-msg" className="mt-3 min-h-6 text-callout text-destructive" role={error ? 'alert' : undefined}>
                   {error}
                 </p>
               </div>
 
-              <p className="text-small text-ink2">No email yet? Look in your spam folder. The code is valid for one hour.</p>
+              <p className="text-callout text-muted-foreground">
+                No email yet? Look in your spam folder. The code is valid for one hour.
+              </p>
             </div>
 
-            <ActionBar>
-              <Button type="submit" loading={busy} disabled={code.length < 6}>
+            <ActionArea>
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                disabled={busy || code.length < 6}
+                aria-busy={busy}
+              >
+                {busy && <CircleNotch size={20} className="animate-spin" aria-hidden />}
                 Confirm
               </Button>
-              <p className="mt-1 flex min-h-tap items-center justify-center text-center text-small text-ink2">
+              <p className="mt-1 flex min-h-tap items-center justify-center text-center text-callout text-muted-foreground">
                 {left > 0 ? (
                   <span>
-                    You can ask for a new code in <span className="num font-semibold text-ink">{left}s</span>
+                    You can ask for a new code in <span className="num font-semibold text-foreground">{left}s</span>
                   </span>
                 ) : (
-                  <TextLink onClick={resend}>{resending ? 'Sending…' : 'Send a new code'}</TextLink>
+                  <Button type="button" variant="link" className="h-auto text-callout" onClick={resend}>
+                    {resending ? 'Sending…' : 'Send a new code'}
+                  </Button>
                 )}
               </p>
-            </ActionBar>
+            </ActionArea>
           </motion.form>
         )}
       </AnimatePresence>
     </Screen>
+  )
+}
+
+/** After a correct code there is nowhere to go back to: title only. */
+function DoneHeader() {
+  useDocumentTitle('Email confirmed')
+  return (
+    <header className="z-sticky bg-background px-screen pb-3 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <h1 className="flex h-11 items-center justify-center text-headline text-foreground outline-none">
+        Email confirmed
+      </h1>
+    </header>
   )
 }

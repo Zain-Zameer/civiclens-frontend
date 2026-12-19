@@ -121,13 +121,14 @@ export function OtpInput({
             aria-invalid={error || undefined}
             maxLength={LEN}
             className={cn(
-              'num h-14 min-w-0 flex-1 rounded-input border-1.5 bg-surface text-center text-title text-ink caret-primary',
-              'transition duration-fast ease-out focus:outline-none disabled:bg-fill disabled:text-ink2',
+              // redesign v2: white boxes on the canvas, ink edge once filled or next, red when wrong
+              'num h-14 min-w-0 flex-1 rounded-md border-2 bg-card text-center text-title text-foreground caret-foreground',
+              'transition duration-fast ease-out focus:outline-none disabled:bg-muted disabled:text-muted-foreground',
               error
-                ? 'border-danger focus:shadow-focus-danger'
+                ? 'border-destructive bg-severity-dangerous-tint focus:shadow-focus-danger'
                 : char || next
-                  ? 'border-primary focus:shadow-focus'
-                  : 'border-line2 focus:border-primary focus:shadow-focus',
+                  ? 'border-foreground focus:shadow-focus'
+                  : 'border-transparent focus:border-foreground focus:shadow-focus',
             )}
           />
         )
