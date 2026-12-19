@@ -49,11 +49,11 @@ const BUTTON_SIZE = {
   sm: 'min-h-control-sm px-4 text-label',
 }
 const BUTTON_LOOK: Record<Variant, string> = {
-  primary: 'bg-primary text-on-primary hover:bg-primary-hover disabled:bg-fill disabled:text-muted',
+  primary: 'bg-primary text-on-primary hover:bg-primary-hover disabled:bg-fill disabled:text-muted-foreground',
   secondary:
-    'border-1.5 border-ink bg-surface text-ink hover:bg-fill disabled:border-line2 disabled:text-muted',
-  quiet: 'text-ink2 hover:bg-fill hover:text-ink disabled:text-muted',
-  danger: 'bg-danger text-on-danger hover:opacity-90 disabled:bg-fill disabled:text-muted',
+    'border-1.5 border-ink bg-surface text-ink hover:bg-fill disabled:border-line2 disabled:text-muted-foreground',
+  quiet: 'text-ink2 hover:bg-fill hover:text-ink disabled:text-muted-foreground',
+  danger: 'bg-danger text-on-danger hover:opacity-90 disabled:bg-fill disabled:text-muted-foreground',
 }
 
 type ButtonProps = {
@@ -203,7 +203,7 @@ export function IconButton({
 /* ----------------------------------------------------------------- fields */
 
 const FIELD_BOX =
-  'w-full rounded-input border-1.5 bg-surface px-4 text-body text-ink placeholder:text-muted transition duration-fast ease-out focus:outline-none'
+  'w-full rounded-input border-1.5 bg-surface px-4 text-body text-ink placeholder:text-muted-foreground transition duration-fast ease-out focus:outline-none'
 
 function fieldState(show: boolean) {
   return show

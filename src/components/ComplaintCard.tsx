@@ -66,7 +66,7 @@ export function ComplaintCard({
           {complaint.cover_image_url ? (
             <img src={complaint.cover_image_url} alt="" loading="lazy" className="size-full object-cover" />
           ) : (
-            <span className="grid size-full place-items-center text-muted">
+            <span className="grid size-full place-items-center text-muted-foreground">
               <ImageSquare size={24} aria-hidden />
             </span>
           )}
@@ -95,7 +95,7 @@ export function ComplaintCard({
 
           <SeverityMeter value={complaint.final_severity} compact className="mt-2" />
 
-          <div className="mt-1.5 flex min-w-0 items-center gap-x-3 text-tiny text-muted">
+          <div className="mt-1.5 flex min-w-0 items-center gap-x-3 text-tiny text-muted-foreground">
             <span className="num shrink-0">{reference(complaint.id)}</span>
             <span className="inline-flex min-w-0 items-center gap-1 truncate">
               <CategoryIcon category={complaint.category} size={14} />

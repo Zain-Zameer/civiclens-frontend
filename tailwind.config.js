@@ -1,7 +1,10 @@
+import animate from 'tailwindcss-animate'
+
 /** @type {import('tailwindcss').Config} */
 
-// Every name here points at a variable in src/tokens.css. Components use these
-// names only; see DESIGN.md. Nothing in this file is a raw colour.
+// Every name here points at a variable in src/tokens.css (see
+// docs/design/target.md). The first group are shadcn/ui names; the second are
+// legacy names kept for screens not yet redesigned. No raw colours here.
 const rgb = (v) => `rgb(var(${v}) / <alpha-value>)`
 
 const DAMAGE = ['minor', 'medium', 'severe', 'dangerous']
@@ -26,15 +29,39 @@ export default {
   theme: {
     extend: {
       colors: {
+        background: rgb('--background'),
+        foreground: rgb('--foreground'),
+        card: { DEFAULT: rgb('--card'), foreground: rgb('--card-foreground') },
+        popover: { DEFAULT: rgb('--popover'), foreground: rgb('--popover-foreground') },
+        secondary: { DEFAULT: rgb('--secondary'), foreground: rgb('--secondary-foreground') },
+        muted: { DEFAULT: rgb('--muted'), foreground: rgb('--muted-foreground') },
+        accent: { DEFAULT: rgb('--accent'), foreground: rgb('--accent-foreground') },
+        'status-done': { DEFAULT: rgb('--status-done'), foreground: rgb('--status-done-foreground') },
+        destructive: { DEFAULT: rgb('--destructive'), foreground: rgb('--destructive-foreground') },
+        border: { DEFAULT: rgb('--border'), strong: rgb('--border-strong') },
+        input: rgb('--input'),
+        ring: rgb('--ring'),
+        severity: {
+          neutral: { DEFAULT: rgb('--severity-neutral'), tint: rgb('--severity-neutral-tint') },
+          minor: { DEFAULT: rgb('--severity-minor'), tint: rgb('--severity-minor-tint') },
+          medium: { DEFAULT: rgb('--severity-medium'), tint: rgb('--severity-medium-tint') },
+          severe: { DEFAULT: rgb('--severity-severe'), tint: rgb('--severity-severe-tint') },
+          dangerous: {
+            DEFAULT: rgb('--severity-dangerous'),
+            tint: rgb('--severity-dangerous-tint'),
+            foreground: rgb('--severity-dangerous-foreground'),
+          },
+        },
+
+        // legacy
         bg: rgb('--bg'),
         surface: rgb('--surface'),
         fill: rgb('--fill'),
         ink: rgb('--text'),
         ink2: rgb('--text-2'),
-        muted: rgb('--text-muted'),
         line: rgb('--border'),
         line2: rgb('--border-strong'),
-        primary: rgb('--primary'),
+        primary: { DEFAULT: rgb('--primary'), foreground: rgb('--primary-foreground') },
         'primary-hover': rgb('--primary-hover'),
         'primary-tint': rgb('--primary-tint'),
         'on-primary': rgb('--on-primary'),
@@ -51,22 +78,34 @@ export default {
         ...sevColors,
       },
       fontFamily: {
-        sans: ['"Inter Variable"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Instrument Sans Variable"', '"Instrument Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
       // rem based so the "Larger text" toggle scales everything
+      // target.md §6 type scale (px at 100%): 28 24 20 16 15 14 13 11
       fontSize: {
-        display: ['2rem', { lineHeight: '1.15', letterSpacing: '-0.022em', fontWeight: '700' }],
-        title: ['1.625rem', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '700' }],
+        display: ['1.75rem', { lineHeight: '2.125rem', letterSpacing: '-0.02em', fontWeight: '600' }],
+        title: ['1.5rem', { lineHeight: '1.875rem', letterSpacing: '-0.018em', fontWeight: '600' }],
+        heading: ['1.25rem', { lineHeight: '1.625rem', letterSpacing: '-0.012em', fontWeight: '600' }],
+        headline: ['1rem', { lineHeight: '1.375rem', letterSpacing: '-0.005em', fontWeight: '600' }],
+        callout: ['0.875rem', { lineHeight: '1.25rem' }],
+        micro: ['0.6875rem', { lineHeight: '0.875rem', letterSpacing: '0.01em', fontWeight: '500' }],
+        // legacy sizes below
         section: ['1.25rem', { lineHeight: '1.3', letterSpacing: '-0.01em', fontWeight: '600' }],
         lede: ['1.125rem', { lineHeight: '1.5' }],
-        body: ['1.0625rem', { lineHeight: '1.55' }],
+        body: ['0.9375rem', { lineHeight: '1.375rem' }],
         label: ['0.9375rem', { lineHeight: '1.35', fontWeight: '600' }],
         small: ['0.9375rem', { lineHeight: '1.45' }],
         tiny: ['0.875rem', { lineHeight: '1.35' }],
-        caption: ['0.8125rem', { lineHeight: '1.2', letterSpacing: '0.01em', fontWeight: '600' }],
+        caption: ['0.8125rem', { lineHeight: '1.125rem' }],
         stat: ['1.75rem', { lineHeight: '1', letterSpacing: '-0.02em', fontWeight: '700' }],
       },
+      // target.md §6 radii: pill, xl 28 (hero, sheets), lg 20 (cards, tiles),
+      // md 14 (row blocks, inputs), sm 12 (icon buttons, thumbnails)
       borderRadius: {
+        sm: '12px',
+        md: '14px',
+        lg: '20px',
+        xl: '28px',
         hair: '2px',
         tag: '8px',
         input: '12px',
@@ -80,9 +119,10 @@ export default {
       },
       boxShadow: {
         card: 'var(--shadow-card)',
+        float: 'var(--shadow-float)',
         raised: 'var(--shadow-raised)',
         overlay: 'var(--shadow-overlay)',
-        focus: '0 0 0 3px rgb(var(--primary) / 0.25)',
+        focus: '0 0 0 3px rgb(var(--ring) / 0.25)',
         'focus-danger': '0 0 0 3px rgb(var(--danger) / 0.25)',
       },
       spacing: {
@@ -158,5 +198,5 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [animate],
 }

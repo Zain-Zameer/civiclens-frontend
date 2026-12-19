@@ -218,7 +218,7 @@ export function ComplaintDetail() {
                 className="aspect-wide w-full object-cover"
               />
             ) : (
-              <div className="grid aspect-wide w-full place-items-center text-muted">
+              <div className="grid aspect-wide w-full place-items-center text-muted-foreground">
                 <ImageSquare size={28} aria-hidden />
                 <span className="sr-only">No photo</span>
               </div>

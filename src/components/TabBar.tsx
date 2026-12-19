@@ -1,11 +1,11 @@
 import {
-  Camera,
   ClipboardText,
   House,
   ListChecks,
   MapTrifold,
   Monitor,
   Moon,
+  Plus,
   SignOut,
   Sun,
   UserCircle,
@@ -24,8 +24,8 @@ import { Sheet } from './Sheet'
 /* ------------------------------------------------------------ one tab */
 
 /**
- * Active state carries two cues, neither colour alone: a filled icon on a
- * road-marking yellow pill (ink on yellow, 10:1) and a bold label.
+ * target.md §6 nav: active = filled ink icon + ink semibold label; inactive =
+ * outline icon + gray label (5.2:1). Two cues, never colour alone.
  */
 function TabItem({
   label,
@@ -40,26 +40,34 @@ function TabItem({
 }) {
   return (
     <>
-      <span className="relative grid h-8 w-14 place-items-center">
-        {active && (
-          <motion.span
-            layoutId="tab-pill"
-            transition={{ duration: dur.base, ease }}
-            className="absolute inset-0 rounded-full bg-yellow"
+      <span className="relative grid size-7 place-items-center">
+        <motion.span
+          key={active ? 'on' : 'off'}
+          initial={{ scale: active ? 0.85 : 1 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: dur.base, ease }}
+          className="grid place-items-center"
+        >
+          <Ico
+            size={24}
+            weight={active ? 'fill' : 'regular'}
+            className={active ? 'text-foreground' : 'text-muted-foreground'}
+            aria-hidden
+          />
+        </motion.span>
+        {badge && (
+          <span
+            className="absolute -right-0.5 top-0 size-2.5 rounded-full border-2 border-card bg-destructive"
             aria-hidden
           />
         )}
-        <Ico
-          size={22}
-          weight={active ? 'fill' : 'regular'}
-          className={cn('relative', active ? 'text-on-yellow' : 'text-ink2')}
-          aria-hidden
-        />
-        {badge && (
-          <span className="absolute right-2.5 top-0.5 size-2.5 rounded-full border-2 border-surface bg-danger" aria-hidden />
-        )}
       </span>
-      <span className={cn('whitespace-nowrap text-caption', active ? 'font-bold text-ink' : 'font-medium text-ink2')}>
+      <span
+        className={cn(
+          'whitespace-nowrap text-micro',
+          active ? 'font-semibold text-foreground' : 'text-muted-foreground',
+        )}
+      >
         {label}
       </span>
     </>
@@ -67,7 +75,7 @@ function TabItem({
 }
 
 const TAB_CLS =
-  'relative flex min-h-tabbar min-w-0 flex-col items-center justify-center gap-1 px-0.5 pb-1.5 pt-2 focus-ring rounded-input'
+  'relative flex min-h-tabbar min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0.5 pb-1 pt-2 focus-ring'
 
 function NavTab({ to, label, icon, end, badge }: { to: string; label: string; icon: Icon; end?: boolean; badge?: boolean }) {
   const { pathname } = useLocation()
@@ -88,7 +96,10 @@ function NavTab({ to, label, icon, end, badge }: { to: string; label: string; ic
 
 function Bar({ children, label, cols }: { children: ReactNode; label: string; cols: string }) {
   return (
-    <nav aria-label={label} className="relative z-nav shrink-0 border-t border-line bg-surface px-1 safe-bottom">
+    <nav
+      aria-label={label}
+      className="relative z-nav shrink-0 rounded-t-xl bg-card px-2 shadow-overlay safe-bottom"
+    >
       <div className={cn('grid items-end', cols)}>{children}</div>
     </nav>
   )
@@ -113,11 +124,11 @@ export function TabBar({ reportsBadge }: { reportsBadge?: boolean }) {
             navigate('/app/report')
           }}
           aria-label="Report a problem"
-          className="-mt-5 grid size-14 place-items-center rounded-full border-4 border-surface bg-primary text-on-primary shadow-raised press focus-ring hover:bg-primary-hover"
+          className="-mt-6 grid size-14 place-items-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow-raised press focus-ring hover:bg-primary-hover"
         >
-          <Camera size={26} weight="fill" aria-hidden />
+          <Plus size={26} weight="bold" aria-hidden />
         </button>
-        <span className="pb-1.5 pt-1 text-caption font-bold text-ink" aria-hidden>
+        <span className="pb-[7px] text-micro font-semibold text-foreground" aria-hidden>
           Report
         </span>
       </div>

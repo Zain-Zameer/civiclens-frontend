@@ -1,4 +1,4 @@
-@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/instrument-sans/index.css';
 @import './tokens.css';
 
 @tailwind base;
@@ -12,9 +12,7 @@ body,
 }
 
 html {
-  font-family: 'Inter Variable', Inter, system-ui, -apple-system, sans-serif;
-  /* cv11 = single-storey a, ss01 = open digits, ss03 = cleaner shapes */
-  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  font-family: 'Instrument Sans Variable', 'Instrument Sans', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   color-scheme: light;
@@ -27,10 +25,10 @@ body {
   margin: 0;
   background: rgb(var(--bg));
   color: rgb(var(--text));
-  font-size: 1.0625rem;
-  line-height: 1.55;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
   overscroll-behavior-y: none;
-  caret-color: rgb(var(--primary));
+  caret-color: rgb(var(--foreground));
 }
 
 * {
@@ -46,7 +44,8 @@ select {
 }
 
 ::selection {
-  background: rgb(var(--primary) / 0.2);
+  background: rgb(var(--accent) / 0.45);
+  color: rgb(var(--foreground));
 }
 
 h1,
@@ -58,7 +57,7 @@ h3 {
 @layer utilities {
   .num {
     font-variant-numeric: tabular-nums;
-    font-feature-settings: 'tnum', 'cv11', 'ss01';
+    font-feature-settings: 'tnum';
   }
 
   .card {
@@ -279,3 +278,12 @@ html body [data-sonner-toaster] [data-sonner-toast] [data-button] {
 .map-pin--s36 { width: 36px; height: 36px; }
 .map-pin--s40 { width: 40px; height: 40px; }
 .map-pin--s44 { width: 44px; height: 44px; }
+
+/* Quiet basemap (target.md §4, Reference B): grey streets so pins and the
+   ink/yellow palette carry the colour. Opt in per map with .map-quiet. */
+.map-quiet .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.92) brightness(1.04);
+}
+.dark .map-quiet .leaflet-tile-pane {
+  filter: invert(0.92) hue-rotate(180deg) grayscale(1) brightness(0.95);
+}

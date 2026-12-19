@@ -175,3 +175,56 @@ export function SeverityMeter({
 export function sevClasses(value: number) {
   return SEV_CLASS[sevLevel(value)]
 }
+
+/* ------------------------------------------- redesign v2 (target.md §9) */
+
+/** Which of the five severity inks a complaint level (1-5) wears. Level 1 is
+ *  neutral; 2-5 reuse the four damage inks, as the monitoring contract maps. */
+export type SeverityTone = 'neutral' | 'minor' | 'medium' | 'severe' | 'dangerous'
+
+const COMPLAINT_TONE: Record<1 | 2 | 3 | 4 | 5, SeverityTone> = {
+  1: 'neutral',
+  2: 'minor',
+  3: 'medium',
+  4: 'severe',
+  5: 'dangerous',
+}
+
+/** Written out in full so Tailwind sees every class. */
+const TONE_TEXT: Record<SeverityTone, string> = {
+  neutral: 'text-severity-neutral',
+  minor: 'text-severity-minor',
+  medium: 'text-severity-medium',
+  severe: 'text-severity-severe',
+  dangerous: 'text-severity-dangerous',
+}
+
+export function complaintTone(value: number): SeverityTone {
+  return COMPLAINT_TONE[sevLevel(value)]
+}
+
+/**
+ * The complaint scale as one quiet inline label: icon + word in the level's
+ * ink (all >= 4.5:1 on white and canvas). Screen readers hear "How serious:
+ * 4 of 5, High".
+ */
+export function ComplaintSeverity({ value, className }: { value: number; className?: string }) {
+  const level = sevLevel(value)
+  const meta = SEVERITY[level]
+  const Ico = SHAPE_ICON[meta.icon]
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 whitespace-nowrap text-caption font-medium',
+        TONE_TEXT[COMPLAINT_TONE[level]],
+        className,
+      )}
+    >
+      <Ico size={14} weight="fill" aria-hidden />
+      <span aria-hidden>{meta.label}</span>
+      <span className="sr-only">
+        How serious: {level} of 5, {meta.label}
+      </span>
+    </span>
+  )
+}

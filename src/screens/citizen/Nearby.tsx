@@ -240,7 +240,7 @@ function ReportSheet({
                   className="size-full object-cover"
                 />
               ) : (
-                <span className="grid size-full place-items-center text-muted">
+                <span className="grid size-full place-items-center text-muted-foreground">
                   <ImageSquare size={24} aria-hidden />
                 </span>
               )}

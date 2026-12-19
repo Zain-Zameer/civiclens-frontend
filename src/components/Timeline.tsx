@@ -77,7 +77,7 @@ export function StatusTimeline({
                   <span className="num font-normal text-ink2"> · {stamp(event.created_at)}</span>
                 )}
               </p>
-              <p className={cn('mt-0.5 text-small', reached ? 'text-ink2' : 'text-muted')}>
+              <p className={cn('mt-0.5 text-small', reached ? 'text-ink2' : 'text-muted-foreground')}>
                 {(reached && event?.note) || meta.blurb}
               </p>
               {reached && event?.image_url && (

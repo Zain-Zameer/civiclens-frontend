@@ -38,7 +38,7 @@ export function StepIndicator({
             <span
               className={cn(
                 'mt-1.5 flex items-center gap-1 truncate text-caption',
-                done ? 'text-primary' : now ? 'font-bold text-ink' : 'font-medium text-muted',
+                done ? 'text-primary' : now ? 'font-bold text-ink' : 'font-medium text-muted-foreground',
               )}
             >
               {done && <Check size={12} weight="bold" aria-hidden />}
