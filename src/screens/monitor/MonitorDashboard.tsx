@@ -1,53 +1,90 @@
 /**
- * The monitoring dashboard. Route: /app/watch/:id (and /app/watch/ with no id,
- * which picks the owner's most recent monitor).
+ * The monitoring dashboard. Routes: /app/watch/:id and /official/watch/:id
+ * (with no id it falls back to the owner's most recent monitor).
  *
- * Read top to bottom, this is the whole story of one watched spot:
+ * Read top to bottom, this is the story of one watched spot, most important
+ * first:
  *
- *   the feed  ->  what the AI just measured  ->  how bad it is  ->  how long
- *   we think it has  ->  the reminders that will go out  ->  what already went
+ *   how bad, and how long we think it has  ->  the numbers  ->  the last frame
+ *   ->  what the AI measured  ->  the repair check  ->  the reminders that will
+ *   go out  ->  what already went
  *
- * It is stacked in one column because it is demoed on a phone.
+ * Anchor chips under the summary jump straight to the window, the reminders
+ * and the log, because on a phone they are a long scroll apart.
+ *
+ * This screen does NOT open the camera. The watch screen owns the camera and
+ * the frame sampler; opening a second one here doubled the frames and popped
+ * a permission prompt. "Resume" takes you back to the console in the right
+ * mode instead.
  *
  * On live updates: the app's `useRealtime` hook only accepts the three original
- * tables (complaints / reports / status_events) and the brief says not to widen
- * it here. So this screen polls `GET /monitors/{id}` every 3 seconds while it
- * is open. Swapping that for a realtime subscription on `monitors`,
- * `observations` and `monitor_alerts` is a one-function change — see the
- * POLL_MS constant below.
+ * tables, so this screen polls `GET /monitors/{id}` every 3 seconds while it is
+ * open. Swapping that for a realtime subscription is a one-function change; see
+ * POLL_MS below.
  */
 
-import { ArrowClockwise, Ruler } from '@phosphor-icons/react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowClockwise, Binoculars, CircleNotch, Ruler, VideoCamera } from '@phosphor-icons/react'
+import { useReducedMotion } from 'framer-motion'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { Chip, SectionTitle, Skeleton, StatCard } from '../../components/bits'
-import { CameraPane } from '../../components/monitor/CameraPane'
+import {
+  Chip,
+  EmptyState,
+  ErrorState,
+  LinkButton,
+  LoadingGroup,
+  SectionTitle,
+  Skeleton,
+} from '../../components/bits'
 import { EstimateCard } from '../../components/monitor/EstimateCard'
-import { NotificationLog } from '../../components/monitor/NotificationLog'
+import { NotificationLog, sentAlerts } from '../../components/monitor/NotificationLog'
+import { ProofVerdict } from '../../components/monitor/ProofPanel'
 import { ReminderTimeline } from '../../components/monitor/ReminderTimeline'
 import { SeverityBadge } from '../../components/monitor/SeverityBadge'
 import { AppBar, Screen } from '../../components/shell'
-import { useCamera, useFrameSampler } from '../../lib/camera'
+import { ApiError } from '../../lib/api'
 import {
   ASSET_LABEL,
   DAMAGE_LABEL,
-  frameCostStory,
   monitoringApi,
+  simStamp,
   type MonitorAlert,
   type MonitorDetail,
+  type MonitorStatus,
+  type Observation,
 } from '../../lib/monitoring'
 import { useSimClock } from '../../lib/simClock'
 import { useAuth } from '../../lib/store'
-import { cn, haptic } from '../../lib/ui'
+import { haptic, timeAgo } from '../../lib/ui'
 
 /** Real milliseconds between refreshes. Swap this screen to realtime by
  *  deleting the interval in the effect below. */
 const POLL_MS = 3000
 
+const STATUS_WORD: Record<MonitorStatus, string> = {
+  watching: 'Watching',
+  alerted: 'Official alerted',
+  paused: 'Paused',
+  repaired: 'Repaired',
+  closed: 'Closed',
+}
+
+const SOURCE_WORD: Record<Observation['source'], string> = {
+  screener: 'Camera frame',
+  grader: 'Camera frame, graded',
+  upload: 'Full photo',
+  sample: 'Demo sample',
+  proof: 'Repair photo',
+}
+
+const DAMAGE_SOURCES = new Set(['grader', 'upload', 'sample'])
+
+/** Plain sentences only; never a raw server exception. */
 function errorText(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback
+  if (err instanceof ApiError && [0, 404, 409].includes(err.status) && err.message) return err.message
+  return fallback
 }
 
 export function MonitorDashboard() {
@@ -56,14 +93,18 @@ export function MonitorDashboard() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const clock = useSimClock()
+  const reduce = useReducedMotion() ?? false
 
   const [detail, setDetail] = useState<MonitorDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [nothingWatched, setNothingWatched] = useState(false)
   const [checking, setChecking] = useState(false)
+  const [retrying, setRetrying] = useState(false)
 
   // The id we actually poll: the route's, or the newest monitor we can find.
   const [resolvedId, setResolvedId] = useState<string | null>(id ?? null)
+  const [resolveAttempt, setResolveAttempt] = useState(0)
   const alive = useRef(true)
 
   useEffect(() => {
@@ -80,8 +121,7 @@ export function MonitorDashboard() {
       setResolvedId(id)
       return
     }
-    // No id in the URL: fall back to the owner's most recent monitor so the
-    // screen still works when it is opened straight from a tab bar.
+    // No id in the URL: fall back to the owner's most recent monitor.
     void (async () => {
       try {
         const mine = await monitoringApi.monitors()
@@ -90,15 +130,15 @@ export function MonitorDashboard() {
         if (newest) setResolvedId(newest.id)
         else {
           setLoading(false)
-          setError('There is nothing being watched yet. Start a live watch first.')
+          setNothingWatched(true)
         }
       } catch (err) {
         if (!alive.current) return
         setLoading(false)
-        setError(errorText(err, 'Could not read your watched spots.'))
+        setError(errorText(err, 'Your watched spots could not be read. Check your connection and try again.'))
       }
     })()
-  }, [id])
+  }, [id, resolveAttempt])
 
   /* ------------------------------------------------------- the polling */
 
@@ -110,7 +150,7 @@ export function MonitorDashboard() {
       setError(null)
     } catch (err) {
       if (!alive.current) return
-      setError(errorText(err, 'Could not read this watched spot.'))
+      setError(errorText(err, 'This watched spot could not be read. Check your connection and try again.'))
     } finally {
       if (alive.current) setLoading(false)
     }
@@ -123,60 +163,51 @@ export function MonitorDashboard() {
     return () => window.clearInterval(timer)
   }, [resolvedId, load])
 
-  /* ----------------------------------------------------------- the feed */
-
-  const monitor = detail?.monitor ?? null
-  const liveFeed = monitor?.mode === 'live' && monitor.status !== 'closed'
-  const cam = useCamera({ enabled: !!liveFeed, facing: 'environment' })
-
-  const onFrame = useCallback(
-    async ({ blob }: { blob: Blob; hash: string }) => {
-      if (!resolvedId) return
-      try {
-        const res = await monitoringApi.frame(resolvedId, blob)
-        if (!alive.current) return
-        setDetail((d) => (d ? { ...d, monitor: res.monitor } : d))
-      } catch (err) {
-        // Silent on purpose: the poll above keeps the numbers honest, and a
-        // toast every 10 seconds would bury the demo.
-        if (import.meta.env.DEV) console.warn('frame failed', err)
-      }
-    },
-    [resolvedId],
-  )
-
-  const sampler = useFrameSampler(cam.videoRef, {
-    enabled: !!liveFeed && !!resolvedId,
-    intervalMs: 10_000,
-    maxPx: 512,
-    quality: 0.6,
-    sameFrameDistance: 4,
-    onFrame,
-  })
+  const retry = useCallback(async () => {
+    setRetrying(true)
+    setLoading(true)
+    if (resolvedId) await load(resolvedId)
+    else setResolveAttempt((n) => n + 1)
+    if (alive.current) setRetrying(false)
+  }, [load, resolvedId])
 
   /* --------------------------------------------------------- derivations */
 
+  const monitor = detail?.monitor ?? null
   const alerts: MonitorAlert[] = useMemo(() => detail?.alerts ?? [], [detail])
+  const sentCount = useMemo(() => sentAlerts(alerts).length, [alerts])
 
-  // The countdown on this screen points at the next reminder still waiting,
-  // because that is the thing the official is about to be nudged by.
-  const nextPending = useMemo(() => {
-    const pending = alerts
-      .filter((a) => !a.sent_at && !a.cancelled_at)
-      .sort((a, b) => +new Date(a.due_at) - +new Date(b.due_at))
-    return pending[0] ?? null
-  }, [alerts])
-
-  const sentCount = useMemo(() => alerts.filter((a) => a.sent_at && !a.cancelled_at).length, [alerts])
-
-  // The newest observation that actually carries a grade or an image.
-  const latest = useMemo(() => {
+  // Newest first.
+  const observations = useMemo(() => {
     const obs = detail?.observations ?? []
     return [...obs].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
   }, [detail])
 
-  const lastGraded = useMemo(() => latest.find((o) => o.grader) ?? null, [latest])
-  const lastImage = useMemo(() => latest.find((o) => o.image_url)?.image_url ?? null, [latest])
+  const lastGraded = useMemo(() => observations.find((o) => o.grader) ?? null, [observations])
+  const lastImage = useMemo(() => observations.find((o) => o.image_url) ?? null, [observations])
+
+  // The newest repair check, and the damage photo it was compared against
+  // (the newest damage photo taken before it, as the server chooses it).
+  const lastProof = useMemo(() => {
+    const i = observations.findIndex((o) => o.source === 'proof' && o.verification)
+    if (i === -1) return null
+    const p = observations[i]
+    const before = observations.slice(i + 1).find((o) => DAMAGE_SOURCES.has(o.source) && o.image_url)
+    // The server decides pass/fail (it also needs enough confidence) and books
+    // a "repaired" or "verification_failed" alert against this observation.
+    const linked = alerts.find(
+      (a) => a.observation_id === p.id && (a.kind === 'repaired' || a.kind === 'verification_failed'),
+    )
+    return {
+      verification: p.verification,
+      passed: linked
+        ? linked.kind === 'repaired'
+        : !!p.verification && p.verification.same_location && p.verification.repaired,
+      before: before?.image_url ?? null,
+      after: p.image_url,
+      at: p.sim_time,
+    }
+  }, [observations, alerts])
 
   const checkNow = useCallback(async () => {
     setChecking(true)
@@ -184,200 +215,250 @@ export function MonitorDashboard() {
       const res = await monitoringApi.tick()
       await clock.refresh()
       if (resolvedId) await load(resolvedId)
-      toast.success(
-        res.sent.length ? `${res.sent.length} alert(s) sent` : 'Nothing is due on the clock yet',
-      )
+      toast.success(res.sent.length ? `${res.sent.length} alert${res.sent.length === 1 ? '' : 's'} sent` : 'Nothing is due on the clock yet')
     } catch (err) {
-      toast.error(errorText(err, 'The check could not run.'))
+      toast.error(errorText(err, 'The check could not run. Try again.'))
     } finally {
       if (alive.current) setChecking(false)
     }
   }, [clock, load, resolvedId])
 
+  /* --------------------------------------------------------- anchors */
+
+  const windowRef = useRef<HTMLElement>(null)
+  const remindersRef = useRef<HTMLElement>(null)
+  const logRef = useRef<HTMLElement>(null)
+  const jump = (ref: RefObject<HTMLElement>) => {
+    const el = ref.current
+    if (!el) return
+    haptic(6)
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    el.focus({ preventScroll: true })
+  }
+
   /* ------------------------------------------------------------- render */
 
   const grader = lastGraded?.grader ?? null
+  const watchHref = `${home}/watch?mode=${monitor?.mode ?? 'live'}${
+    monitor ? `&asset=${monitor.asset_type}` : ''
+  }`
 
-  return (
-    <Screen>
-      <AppBar
-        title="Monitoring"
-        subtitle={monitor ? monitor.label || ASSET_LABEL[monitor.asset_type] : 'Loading…'}
-        back
-        onBack={() => navigate(`${home}/watch`)}
-        right={
-          <Chip
-            onClick={() => {
-              haptic(8)
-              void checkNow()
-            }}
-            className="mr-1"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <ArrowClockwise
-                size={16}
-                weight="bold"
-                className={cn(checking && 'animate-spin')}
-                aria-hidden
-              />
-              Check now
-            </span>
-          </Chip>
+  let body: ReactNode
+  if (nothingWatched) {
+    body = (
+      <EmptyState
+        icon={<Binoculars size={30} aria-hidden />}
+        title="Nothing is being watched yet"
+        body="Start a live watch, or run the demo with sample photos. The dashboard fills in as soon as something is analysed."
+        action={
+          <LinkButton to={`${home}/watch?mode=demo`} icon={<VideoCamera size={20} aria-hidden />}>
+            Start a watch
+          </LinkButton>
         }
       />
-
-      <div className="space-y-4 px-screen pb-10">
+    )
+  } else if (error && !detail && !loading) {
+    body = <ErrorState title="Couldn't load this watch" body={error} onRetry={() => void retry()} retrying={retrying} />
+  } else if (!detail) {
+    body = <DashboardSkeleton />
+  } else {
+    body = (
+      <div className="space-y-8">
         {error && (
-          <p className="rounded-input border border-danger/40 bg-danger-tint p-3.5 text-small text-danger">
-            {error}
-          </p>
+          <ErrorState
+            compact
+            title="Live updates paused"
+            body="The last refresh failed. Showing what we had; we'll keep trying."
+            onRetry={() => void retry()}
+            retrying={retrying}
+          />
         )}
 
-        {/* ------------------------------------------------- the numbers */}
-        <div className="grid grid-cols-3 gap-2">
-          {loading && !monitor ? (
-            <>
-              <Skeleton className="h-[74px]" />
-              <Skeleton className="h-[74px]" />
-              <Skeleton className="h-[74px]" />
-            </>
-          ) : (
-            <>
-              <StatCard label="Frames screened" value={monitor?.frames_screened ?? 0} />
-              <StatCard label="AI grades run" value={monitor?.grades_run ?? 0} />
-              <StatCard label="Alerts sent" value={sentCount} />
-            </>
+        {/* ------------------------------------------------- the summary */}
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <SeverityBadge severity={monitor?.severity ?? null} />
+            {monitor && (
+              <span className="inline-flex items-center rounded-full bg-fill px-3 py-1.5 text-label text-ink">
+                {STATUS_WORD[monitor.status]}
+              </span>
+            )}
+          </div>
+          {monitor && (
+            <p className="mt-2 text-small text-ink2">
+              {ASSET_LABEL[monitor.asset_type]} · {monitor.mode === 'demo' ? 'Demo' : 'Live camera'} · watching since{' '}
+              <span className="num">
+                {new Date(monitor.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+              </span>
+            </p>
           )}
+          <nav aria-label="Jump to" className="-mx-screen mt-4 flex gap-2 overflow-x-auto px-screen no-scrollbar">
+            <Chip onClick={() => jump(windowRef)}>Repair window</Chip>
+            <Chip onClick={() => jump(remindersRef)}>Reminders</Chip>
+            <Chip onClick={() => jump(logRef)}>Sent log</Chip>
+          </nav>
         </div>
 
-        {/* ------------------------------------------------- 1. the feed */}
-        {liveFeed ? (
-          <>
-            <CameraPane
-              enabled
-              facing={cam.facing}
-              onFlip={cam.flip}
-              videoRef={cam.videoRef}
-              error={cam.error}
-              starting={cam.starting}
-              hasMultipleCameras={cam.hasMultipleCameras}
-              onRetry={cam.retry}
-              overlay={<span className="num">{sampler.sampled} frames</span>}
-              footer={<SeverityBadge severity={monitor?.severity ?? null} size="sm" />}
-            />
-            <p className="num text-tiny text-ink2">{frameCostStory(sampler)}</p>
-          </>
-        ) : lastImage ? (
-          <figure>
-            <img
-              src={lastImage}
-              alt="The most recent frame the AI looked at"
-              className="aspect-[4/3] w-full rounded-card border border-line object-cover"
-            />
-            <figcaption className="mt-1.5 text-tiny text-ink2">
-              The last frame the AI looked at. The camera is off in demo mode.
-            </figcaption>
-          </figure>
-        ) : (
-          <div className="card grid aspect-[4/3] place-items-center p-6 text-center">
-            <p className="text-small text-ink2">
-              No frames yet. Open the live watch and point the camera at something.
-            </p>
-          </div>
-        )}
+        {/* -------------------------------------- the window and countdowns */}
+        <section ref={windowRef} tabIndex={-1} aria-labelledby="dash-window" className="scroll-mt-20 outline-none">
+          <SectionTitle id="dash-window">Repair window</SectionTitle>
+          <EstimateCard
+            estimate={monitor?.estimate ?? null}
+            severity={monitor?.severity ?? null}
+            simNow={clock.simNow}
+            detectedAt={monitor?.detected_sim_at ?? null}
+            alerts={alerts}
+            grader={grader}
+          />
+        </section>
 
-        {/* --------------------------------------- 2. what the AI measured */}
-        <section className="card p-4">
-          <p className="text-tiny font-semibold uppercase tracking-wide text-ink2">
-            Latest analysis
-          </p>
+        {/* ------------------------------------------------- the numbers */}
+        <dl className="card grid grid-cols-3 divide-x divide-line">
+          <Stat label="Frames screened" value={monitor?.frames_screened ?? 0} />
+          <Stat label="Grades run" value={monitor?.grades_run ?? 0} />
+          <Stat label="Alerts sent" value={sentCount} />
+        </dl>
+
+        {/* --------------------------------------------- the last frame */}
+        <section aria-labelledby="dash-frame">
+          <SectionTitle id="dash-frame">Last frame</SectionTitle>
+          {lastImage?.image_url ? (
+            <figure>
+              <img
+                src={lastImage.image_url}
+                alt={`The last picture the AI looked at: ${SOURCE_WORD[lastImage.source].toLowerCase()}`}
+                className="aspect-photo w-full rounded-card border border-line bg-media object-contain"
+              />
+              <figcaption className="mt-2 text-tiny text-ink2">
+                {SOURCE_WORD[lastImage.source]} ·{' '}
+                <span className="num">{simStamp(lastImage.sim_time)}</span> on the sim clock
+              </figcaption>
+            </figure>
+          ) : (
+            <div className="grid aspect-photo place-items-center rounded-card bg-media px-8 text-center">
+              <p className="text-small text-on-media/80">No picture yet. The camera has not sent a frame with damage in it.</p>
+            </div>
+          )}
+          <LinkButton
+            to={watchHref}
+            variant="secondary"
+            className="mt-3"
+            icon={<VideoCamera size={20} aria-hidden />}
+          >
+            {monitor?.mode === 'demo' ? 'Back to the demo console' : 'Resume the live watch'}
+          </LinkButton>
+        </section>
+
+        {/* --------------------------------------- what the AI measured */}
+        <section aria-labelledby="dash-analysis">
+          <SectionTitle id="dash-analysis">Latest analysis</SectionTitle>
           {grader ? (
-            <>
-              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2.5">
+            <div className="card p-4">
+              <p className="text-tiny text-ink2">
+                Measured by the grader{lastGraded ? ` ${timeAgo(lastGraded.created_at)}` : ''},{' '}
+                <span className="num">{Math.round(grader.confidence * 100)}%</span> confident
+              </p>
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
                 <Fact label="What it is" value={ASSET_LABEL[grader.asset_type]} />
                 <Fact label="What is wrong" value={DAMAGE_LABEL[grader.damage_type]} />
-                <Fact
-                  label="How long"
-                  value={grader.est_length_cm === null ? 'not measurable' : `${grader.est_length_cm} cm`}
-                />
-                <Fact
-                  label="How wide"
-                  value={grader.est_width_mm === null ? 'not measurable' : `${grader.est_width_mm} mm`}
-                />
-                <Fact label="Is it growing" value={grader.spreading_signs ? 'Yes' : 'No sign of it'} />
+                <Fact label="How long" value={grader.est_length_cm === null ? 'Not measurable' : `${grader.est_length_cm} cm`} />
+                <Fact label="How wide" value={grader.est_width_mm === null ? 'Not measurable' : `${grader.est_width_mm} mm`} />
+                <Fact label="Spreading" value={grader.spreading_signs ? 'Yes' : 'No sign of it'} />
                 <Fact label="Water on it" value={grader.water_present ? 'Yes' : 'No'} />
               </dl>
 
               {/* The honesty caveat the contract insists on (section 4.2). */}
               {!grader.size_reference_available && (
-                <p className="mt-3 flex items-start gap-2 rounded-input bg-fill p-3 text-tiny text-ink2">
-                  <Ruler size={16} className="mt-0.5 shrink-0" aria-hidden />
-                  <span>
-                    There was no object of known size in the frame, so these sizes are a rough guess.
-                  </span>
+                <p className="mt-4 flex items-start gap-2 rounded-input bg-fill p-3 text-small text-ink2">
+                  <Ruler size={18} className="mt-0.5 shrink-0" aria-hidden />
+                  <span>Sizes are a guess: nothing of known size, like a kerb or a coin, was in view.</span>
                 </p>
               )}
 
               {grader.reasons.length > 0 && (
-                <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
+                <ul className="mt-4 list-disc space-y-1.5 border-t border-line pl-5 pt-3 text-small text-ink2">
                   {grader.reasons.map((r, i) => (
-                    <li key={`${i}-${r.slice(0, 12)}`} className="text-small text-ink2">
-                      {r}
-                    </li>
+                    <li key={`${i}-${r.slice(0, 12)}`}>{r}</li>
                   ))}
                 </ul>
               )}
-            </>
+            </div>
           ) : (
-            <p className="mt-1.5 text-small text-ink2">
-              Nothing has been graded yet. The expensive model only runs once the cheap one finds
-              damage.
+            <p className="rounded-card border border-dashed border-line2 p-4 text-small text-ink2">
+              Nothing has been graded yet. The expensive model only runs once the cheap one finds damage,
+              or when you send a full photo or a sample.
             </p>
           )}
         </section>
 
-        {/* ------------------------------------------- 3. how bad it is */}
-        <div className="flex flex-wrap items-center gap-2">
-          <SeverityBadge severity={monitor?.severity ?? null} />
-          {monitor && (
-            <span className="text-tiny text-ink2">
-              {ASSET_LABEL[monitor.asset_type]} · watching since{' '}
-              <span className="num">
-                {new Date(monitor.created_at).toLocaleDateString(undefined, {
-                  day: 'numeric',
-                  month: 'short',
-                })}
-              </span>
-            </span>
-          )}
-        </div>
+        {/* ------------------------------------------- the repair check */}
+        {lastProof && (
+          <section aria-labelledby="dash-proof">
+            <SectionTitle id="dash-proof">Repair check</SectionTitle>
+            <ProofVerdict outcome={lastProof} />
+            <p className="num mt-2 text-tiny text-ink2">Checked {simStamp(lastProof.at)} on the sim clock</p>
+          </section>
+        )}
 
-        {/* -------------------------------- 4 + 5. the window and countdown */}
-        <EstimateCard
-          estimate={monitor?.estimate ?? null}
-          severity={monitor?.severity ?? null}
-          simNow={clock.simNow}
-          dueAt={nextPending?.due_at ?? null}
-          loading={loading && !monitor}
-        />
-
-        {/* ------------------------------------------- 6. what will go out */}
-        <div>
-          <SectionTitle>Reminder schedule</SectionTitle>
+        {/* ------------------------------------------- what will go out */}
+        <section ref={remindersRef} tabIndex={-1} aria-labelledby="dash-reminders" className="scroll-mt-20 outline-none">
+          <SectionTitle id="dash-reminders">Reminder schedule</SectionTitle>
           <ReminderTimeline alerts={alerts} simNow={clock.simNow} />
-        </div>
+        </section>
 
-        {/* ----------------------------------------- 7. what already went */}
-        <div>
-          <SectionTitle>Notifications sent</SectionTitle>
+        {/* ----------------------------------------- what already went */}
+        <section ref={logRef} tabIndex={-1} aria-labelledby="dash-log" className="scroll-mt-20 outline-none">
+          <SectionTitle id="dash-log">Notifications sent</SectionTitle>
           <NotificationLog
             alerts={alerts}
             simNow={clock.simNow}
-            emptyHint="Speed the demo clock up and the first alert lands here within a few seconds."
+            emptyHint="Speed the sim clock up and the first reminder lands here within a few seconds."
           />
-        </div>
+        </section>
       </div>
+    )
+  }
+
+  return (
+    <Screen>
+      <AppBar
+        title="Monitoring"
+        subtitle={monitor ? monitor.label || ASSET_LABEL[monitor.asset_type] : loading ? 'Loading…' : undefined}
+        back
+        onBack={() => navigate(watchHref)}
+        right={
+          monitor ? (
+            <Chip
+              onClick={() => {
+                haptic(8)
+                void checkNow()
+              }}
+              icon={
+                checking ? (
+                  <CircleNotch size={16} className="animate-spin" aria-hidden />
+                ) : (
+                  <ArrowClockwise size={16} aria-hidden />
+                )
+              }
+            >
+              Send what's due
+            </Chip>
+          ) : undefined
+        }
+      />
+
+      <div className="px-screen pb-10 pt-2">{body}</div>
     </Screen>
+  )
+}
+
+/** One number in the stat strip. Value first visually, label first for readers. */
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex min-w-0 flex-col-reverse justify-end gap-1 px-3 py-3">
+      <dt className="text-tiny text-ink2">{label}</dt>
+      <dd className="num truncate text-section text-ink">{value.toLocaleString()}</dd>
+    </div>
   )
 }
 
@@ -386,7 +467,41 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-tiny text-ink2">{label}</dt>
-      <dd className="num truncate text-label text-ink">{value}</dd>
+      <dd className="num break-words text-label text-ink">{value}</dd>
     </div>
+  )
+}
+
+/** Mirrors the loaded layout, so nothing jumps when the data lands. */
+function DashboardSkeleton() {
+  return (
+    <LoadingGroup label="Loading this watch" className="space-y-8">
+      <div className="space-y-3">
+        <div className="flex gap-2">
+          <Skeleton className="h-9 w-28 rounded-full" />
+          <Skeleton className="h-9 w-32 rounded-full" />
+        </div>
+        <Skeleton className="h-4 w-3/5" />
+        <div className="flex gap-2">
+          <Skeleton className="h-11 w-32 rounded-full" />
+          <Skeleton className="h-11 w-28 rounded-full" />
+          <Skeleton className="h-11 w-24 rounded-full" />
+        </div>
+      </div>
+      <div className="space-y-3">
+        <Skeleton className="h-6 w-40" />
+        <Skeleton className="h-56 w-full rounded-card" />
+      </div>
+      <Skeleton className="h-20 w-full rounded-card" />
+      <div className="space-y-3">
+        <Skeleton className="h-6 w-28" />
+        <Skeleton className="aspect-photo w-full rounded-card" />
+      </div>
+      <div className="space-y-3">
+        <Skeleton className="h-6 w-36" />
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    </LoadingGroup>
   )
 }

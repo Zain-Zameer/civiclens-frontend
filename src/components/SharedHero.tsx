@@ -67,8 +67,9 @@ export function SharedHero({
     let raf2 = 0
     const raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => {
+        // the slow token (300 ms, ease-out): DESIGN.md caps UI motion at 300 ms
         el.style.transition =
-          'transform 460ms cubic-bezier(.19,.86,.21,1), border-radius 460ms cubic-bezier(.19,.86,.21,1)'
+          'transform var(--dur-slow) var(--ease-out), border-radius var(--dur-slow) var(--ease-out)'
         el.style.transform = 'none'
         el.style.borderRadius = ''
       })
@@ -76,7 +77,7 @@ export function SharedHero({
 
     el.addEventListener('transitionend', reset, { once: true })
     // belt and braces: never leave the hero stuck if the transition is dropped
-    const safety = window.setTimeout(reset, 900)
+    const safety = window.setTimeout(reset, 600)
 
     return () => {
       cancelAnimationFrame(raf1)

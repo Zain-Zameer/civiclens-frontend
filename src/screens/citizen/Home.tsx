@@ -1,27 +1,40 @@
-import { ArrowRight, Camera, CheckCircle, MapTrifold, VideoCamera } from '@phosphor-icons/react'
+import { ArrowRight, Camera, CaretRight, ClipboardText, MapTrifold, VideoCamera } from '@phosphor-icons/react'
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
-import { Button, EmptyState, SectionTitle, SkeletonCard, TextLink } from '../../components/bits'
+import {
+  EmptyState,
+  ErrorState,
+  LoadingGroup,
+  SectionTitle,
+  Skeleton,
+  SkeletonCard,
+  TextLink,
+} from '../../components/bits'
+import { Inert } from '../../components/citizen/Inert'
+import { StatusNotifier } from '../../components/citizen/StatusNotifier'
 import { ComplaintCard } from '../../components/ComplaintCard'
 import { ComplaintsMap } from '../../components/MapView'
 import { PullToRefresh } from '../../components/PullToRefresh'
-import { AppBar, Staggered } from '../../components/shell'
+import { AppBar, Screen, Staggered } from '../../components/shell'
 import { useComplaints, useMyReports, useRealtime } from '../../lib/queries'
 import { useAuth } from '../../lib/store'
-import { distanceM, prettyDistance, useMyLocation } from '../../lib/useLocation'
 import { greeting, haptic } from '../../lib/ui'
+import { useUpdates } from '../../lib/updates'
+import { distanceM, prettyDistance, useMyLocation } from '../../lib/useLocation'
 
 export function Home() {
-  const navigate = useNavigate()
   const { user, fullName } = useAuth()
   const { position } = useMyLocation()
   const complaints = useComplaints()
   const mine = useMyReports(user?.id)
+  const unread = useUpdates((s) => s.unread)
   useRealtime(['complaints', 'status_events'])
 
-  const all = complaints.data ?? []
-  const open = all.filter((c) => c.status !== 'resolved' && c.status !== 'rejected')
+  const open = useMemo(
+    () => (complaints.data ?? []).filter((c) => c.status !== 'resolved' && c.status !== 'rejected'),
+    [complaints.data],
+  )
 
   const myCases = useMemo(() => {
     const seen = new Set<string>()
@@ -30,88 +43,95 @@ export function Home() {
       .slice(0, 3)
   }, [mine.data])
 
-  const nearYou = useMemo(
-    () =>
-      [...open]
-        .map((c) => ({ c, d: distanceM(position, { lat: c.lat, lng: c.lng }) }))
-        .sort((a, b) => a.d - b.d)
-        .slice(0, 6),
-    [open, position.lat, position.lng], // eslint-disable-line react-hooks/exhaustive-deps
-  )
+  const closest = useMemo(() => {
+    let best: number | null = null
+    for (const c of open) {
+      const d = distanceM(position, { lat: c.lat, lng: c.lng })
+      if (best === null || d < best) best = d
+    }
+    return best
+  }, [open, position.lat, position.lng]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const firstName = fullName.split(' ')[0]
+  // a long or missing name never truncates: large titles wrap, and with no
+  // name yet the greeting stands on its own
+  const firstName = fullName.trim().split(/\s+/)[0]
+  const title = firstName ? `${greeting()}, ${firstName}` : greeting()
 
   return (
-    <>
-      <AppBar title={`${greeting()}, ${firstName}`} large />
+    <Screen scroll={false}>
+      <StatusNotifier />
+      <AppBar title={title} docTitle="Home" large />
 
       <PullToRefresh
         onRefresh={async () => {
           await Promise.all([complaints.refetch(), mine.refetch()])
         }}
       >
-        <div className="px-screen pb-8">
-          {/* the one job this screen has */}
-          <section className="card p-5">
-            <h2 className="text-section text-ink">Report a problem</h2>
-            <p className="mt-1.5 text-body text-ink2">
-              Take one photo. We work out what it is, how serious it is, and who should fix it.
-            </p>
-            <Button
-              className="mt-4"
-              onClick={() => {
-                haptic(10)
-                navigate('/app/report')
-              }}
+        <div className="space-y-8 px-screen pb-8 pt-1">
+          {/* the one job this app has, as one strong row; Live watch is the
+              quiet second option. The raised tab-bar button does the same. */}
+          <div className="space-y-3">
+            <Link
+              to="/app/report"
+              onClick={() => haptic(10)}
+              className="flex min-h-control items-center gap-4 rounded-card bg-primary p-4 text-on-primary shadow-card press focus-ring hover:bg-primary-hover"
             >
-              <Camera size={22} weight="fill" aria-hidden /> Take a photo
-            </Button>
-          </section>
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-on-primary text-primary" aria-hidden>
+                <Camera size={24} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-body font-semibold">Report a problem</span>
+                <span className="block text-small opacity-90">One photo. We work out the rest.</span>
+              </span>
+              <ArrowRight size={20} className="shrink-0" aria-hidden />
+            </Link>
 
-          {/* the new live watch: a camera left pointing at one spot over time */}
-          <section className="card mt-4 p-5">
-            <h2 className="text-section text-ink">Watch a spot</h2>
-            <p className="mt-1.5 text-body text-ink2">
-              Point the camera at a crack or a pothole and CivicLens keeps checking it, estimates
-              how long it has left, and reminds the city until it is fixed.
-            </p>
-            <Button
-              variant="secondary"
-              className="mt-4"
-              onClick={() => {
-                haptic(10)
-                navigate('/app/watch')
-              }}
+            <Link
+              to="/app/watch"
+              onClick={() => haptic(8)}
+              className="card flex min-h-tap items-center gap-3 px-4 py-3 press focus-ring hover:bg-fill"
             >
-              <VideoCamera size={22} weight="fill" aria-hidden /> Open live watch
-            </Button>
-          </section>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-fill text-ink2" aria-hidden>
+                <VideoCamera size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-label text-ink">Watch a spot</span>
+                <span className="block truncate text-tiny text-ink2">Leave the camera on a crack to track it</span>
+              </span>
+              <CaretRight size={18} className="shrink-0 text-ink2" aria-hidden />
+            </Link>
+          </div>
 
           {/* your reports */}
-          <section className="mt-8">
+          <section aria-labelledby="yours-h">
             <SectionTitle
-              right={
-                myCases.length > 0 ? (
-                  <TextLink onClick={() => navigate('/app/reports')}>See all</TextLink>
-                ) : undefined
-              }
+              id="yours-h"
+              right={myCases.length > 0 ? <TextLink to="/app/reports">See all</TextLink> : undefined}
             >
               Your reports
             </SectionTitle>
 
             {mine.isLoading ? (
-              <div className="space-y-3">
+              <LoadingGroup label="Loading your reports" className="space-y-3">
                 <SkeletonCard />
                 <SkeletonCard />
-              </div>
+              </LoadingGroup>
+            ) : mine.isError ? (
+              <ErrorState
+                compact
+                title="Couldn't load your reports"
+                body="Check your connection and try again."
+                onRetry={() => void mine.refetch()}
+                retrying={mine.isFetching}
+              />
             ) : myCases.length === 0 ? (
-              <div className="card">
-                <EmptyState
-                  icon={<CheckCircle size={30} aria-hidden />}
-                  title="Nothing reported yet"
-                  body="When you send your first report it will show up here, with a reference number you can quote."
-                />
-              </div>
+              <EmptyState
+                as="h3"
+                className="card"
+                icon={<ClipboardText size={28} aria-hidden />}
+                title="Nothing reported yet"
+                body="Your first report shows up here with a reference number you can quote."
+              />
             ) : (
               <Staggered className="space-y-3">
                 {myCases.map((r) => (
@@ -119,6 +139,7 @@ export function Home() {
                     key={r.id}
                     complaint={r.complaint!}
                     to={`/app/complaint/${r.complaint_id}`}
+                    updated={!!unread[r.complaint_id]}
                   />
                 ))}
               </Staggered>
@@ -126,52 +147,68 @@ export function Home() {
           </section>
 
           {/* near you */}
-          <section className="mt-8">
-            <SectionTitle right={<TextLink onClick={() => navigate('/app/nearby')}>Open map</TextLink>}>
-              Near you
-            </SectionTitle>
+          <section aria-labelledby="near-h">
+            <SectionTitle id="near-h">Near you</SectionTitle>
 
-            <button
-              onClick={() => navigate('/app/nearby')}
-              className="block w-full overflow-hidden rounded-card border border-line text-left press focus-ring"
-              aria-label="Open the map of nearby reports"
-            >
-              <div className="h-[168px]">
-                <ComplaintsMap
-                  complaints={open}
-                  center={[position.lat, position.lng]}
-                  zoom={14}
-                  onSelect={() => navigate('/app/nearby')}
-                  className="pointer-events-none h-full w-full"
-                />
-              </div>
-              <div className="flex items-center gap-3 bg-surface px-4 py-3.5">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary-tint text-primary">
-                  <MapTrifold size={22} aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-body font-semibold text-ink">
-                    <span className="num">{open.length}</span>{' '}
-                    {open.length === 1 ? 'problem' : 'problems'} still open
+            {complaints.isLoading ? (
+              <LoadingGroup label="Loading the map" className="card overflow-hidden">
+                <div className="shimmer-sweep relative h-40 overflow-hidden bg-fill" aria-hidden />
+                <div className="flex items-center gap-3 p-4">
+                  <Skeleton className="size-10 shrink-0 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-1/2" />
+                    <Skeleton className="h-3.5 w-2/3" />
+                  </div>
+                </div>
+              </LoadingGroup>
+            ) : complaints.isError ? (
+              <ErrorState
+                compact
+                title="Couldn't load the city map"
+                body="Check your connection and try again."
+                onRetry={() => void complaints.refetch()}
+                retrying={complaints.isFetching}
+              />
+            ) : (
+              <Link
+                to="/app/nearby"
+                className="card block overflow-hidden press focus-ring hover:bg-fill"
+              >
+                <Inert className="pointer-events-none h-40">
+                  <ComplaintsMap
+                    complaints={open}
+                    center={[position.lat, position.lng]}
+                    zoom={14}
+                    onSelect={() => undefined}
+                    className="size-full"
+                  />
+                </Inert>
+                <span className="flex items-center gap-3 border-t border-line px-4 py-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-tint text-primary" aria-hidden>
+                    <MapTrifold size={22} />
                   </span>
-                  <span className="block text-small text-ink2">
-                    {nearYou[0]
-                      ? `Closest one is ${prettyDistance(nearYou[0].d)}`
-                      : 'Nothing reported around you yet'}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-body font-semibold text-ink">
+                      {open.length === 0 ? (
+                        'No open problems right now'
+                      ) : (
+                        <>
+                          <span className="num">{open.length}</span> {open.length === 1 ? 'problem' : 'problems'} still
+                          open
+                        </>
+                      )}
+                    </span>
+                    <span className="block text-small text-ink2">
+                      {closest !== null ? `Closest is ${prettyDistance(closest)}` : 'Open the map to look around'}
+                    </span>
                   </span>
+                  <CaretRight size={18} className="shrink-0 text-ink2" aria-hidden />
                 </span>
-                <ArrowRight size={20} className="shrink-0 text-ink2" aria-hidden />
-              </div>
-            </button>
-
-            {complaints.isError && (
-              <p className="mt-3 rounded-input border border-line bg-surface p-4 text-small text-ink2">
-                We could not load the city feed. Check your connection and pull down to try again.
-              </p>
+              </Link>
             )}
           </section>
         </div>
       </PullToRefresh>
-    </>
+    </Screen>
   )
 }

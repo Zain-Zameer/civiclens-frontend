@@ -1,31 +1,38 @@
 import { CheckCircle, EnvelopeSimple } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { Button, TextLink } from '../components/bits'
+import { ActionBar, Button, TextLink } from '../components/bits'
+import { authProblem } from '../components/citizen/messages'
 import { OtpInput } from '../components/OtpInput'
 import { AppBar, Screen } from '../components/shell'
 import { useAuth } from '../lib/store'
 import { supabase } from '../lib/supabase'
-import { ease, haptic } from '../lib/ui'
+import { dur, ease, haptic } from '../lib/ui'
 
 const RESEND_SECONDS = 60
 
 export function VerifyOtp() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { pendingEmail, setPendingEmail } = useAuth()
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [left, setLeft] = useState(RESEND_SECONDS)
+  const [resending, setResending] = useState(false)
   const [done, setDone] = useState(false)
   const submitting = useRef(false)
 
+  // Back returns to the screen that sent the code: Log in (unconfirmed email)
+  // or Sign up. A cold start straight onto /verify goes to Log in.
+  const from = (location.state as { from?: string } | null)?.from === '/signup' ? '/signup' : '/login'
+
   useEffect(() => {
-    if (!pendingEmail) navigate('/signup', { replace: true })
-  }, [pendingEmail, navigate])
+    if (!pendingEmail && !done) navigate('/signup', { replace: true })
+  }, [pendingEmail, done, navigate])
 
   useEffect(() => {
     if (left <= 0) return
@@ -69,15 +76,13 @@ export function VerifyOtp() {
   }
 
   const resend = async () => {
-    if (!pendingEmail || left > 0) return
+    if (!pendingEmail || left > 0 || resending) return
     haptic(10)
+    setResending(true)
     const { error: err } = await supabase.auth.resend({ type: 'signup', email: pendingEmail })
+    setResending(false)
     if (err) {
-      toast.error(
-        /rate|limit|seconds/i.test(err.message)
-          ? 'Too many emails just now. Please wait a minute and try again.'
-          : err.message,
-      )
+      setError(authProblem(err.message))
       return
     }
     setLeft(RESEND_SECONDS)
@@ -87,74 +92,89 @@ export function VerifyOtp() {
   }
 
   return (
-    <Screen className="px-screen">
-      <AppBar title="" back sticky={false} onBack={() => navigate('/signup')} />
+    <Screen>
+      <AppBar
+        title={done ? 'Email confirmed' : 'Enter your code'}
+        large
+        back={!done}
+        onBack={() => navigate(from, { replace: true })}
+      />
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         {done ? (
           <motion.div
             key="done"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22, ease }}
-            className="flex flex-1 flex-col items-center justify-center pb-20 text-center"
+            transition={{ duration: dur.slow, ease }}
+            className="flex flex-1 flex-col items-center justify-center px-screen pb-20 text-center"
           >
-            <span className="grid h-20 w-20 place-items-center rounded-full bg-primary-tint text-primary">
-              <CheckCircle size={44} weight="fill" aria-hidden />
+            <span className="grid size-20 place-items-center rounded-full bg-primary-tint text-primary" aria-hidden>
+              <CheckCircle size={44} />
             </span>
-            <h1 className="mt-6 text-title text-ink">Email confirmed</h1>
-            <p className="mt-2 text-body text-ink2">Taking you into CivicLens…</p>
+            <p role="status" className="mt-6 text-lede text-ink2">
+              <span className="sr-only">Email confirmed. </span>
+              Taking you into CivicLens…
+            </p>
           </motion.div>
         ) : (
-          <motion.div key="form" className="flex min-h-0 flex-1 flex-col pb-8">
-            <span className="mb-5 grid h-12 w-12 place-items-center rounded-input bg-primary-tint text-primary">
-              <EnvelopeSimple size={24} weight="bold" aria-hidden />
-            </span>
+          <motion.form
+            key="form"
+            exit={{ opacity: 0, transition: { duration: dur.fast } }}
+            className="flex flex-1 flex-col"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (code.length === 6) void verify(code)
+            }}
+          >
+            <div className="flex-1 px-screen pb-6">
+              <div className="flex items-start gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-input bg-primary-tint text-primary" aria-hidden>
+                  <EnvelopeSimple size={24} />
+                </span>
+                <p className="min-w-0 text-body text-ink2">
+                  We sent a 6-digit code to{' '}
+                  <span className="break-all font-semibold text-ink">{pendingEmail}</span>.{' '}
+                  <TextLink to={from}>Use a different email</TextLink>
+                </p>
+              </div>
 
-            <h1 className="text-title text-ink">Enter your code</h1>
-            <p className="mt-2 text-body text-ink2">
-              We sent a 6-digit code to <span className="font-semibold text-ink">{pendingEmail}</span>{' '}
-              · <TextLink onClick={() => navigate('/signup')}>Change</TextLink>
-            </p>
+              <div className="mt-8">
+                <OtpInput
+                  value={code}
+                  onChange={(v) => {
+                    setCode(v)
+                    if (error) setError(null)
+                  }}
+                  onComplete={verify}
+                  error={!!error}
+                  disabled={busy}
+                  describedBy="otp-msg"
+                />
+                <p id="otp-msg" className="mt-3 min-h-6 text-small text-danger" role={error ? 'alert' : undefined}>
+                  {error}
+                </p>
+              </div>
 
-            <div className="mt-8">
-              <OtpInput
-                value={code}
-                onChange={(v) => {
-                  setCode(v)
-                  if (error) setError(null)
-                }}
-                onComplete={verify}
-                error={!!error}
-                disabled={busy}
-              />
-              <p
-                className="mt-3 min-h-[1.4rem] text-small text-danger"
-                role={error ? 'alert' : undefined}
-              >
-                {error}
-              </p>
+              <p className="text-small text-ink2">No email yet? Look in your spam folder. The code is valid for one hour.</p>
             </div>
 
-            <div className="mt-6">
-              <Button loading={busy} disabled={code.length < 6} onClick={() => verify(code)}>
+            <ActionBar>
+              <Button type="submit" loading={busy} disabled={code.length < 6}>
                 Confirm
               </Button>
-              <p className="mt-4 text-center text-small text-ink2">
+              <p className="mt-1 flex min-h-tap items-center justify-center text-center text-small text-ink2">
                 {left > 0 ? (
-                  <>
+                  <span>
                     You can ask for a new code in <span className="num font-semibold text-ink">{left}s</span>
-                  </>
+                  </span>
                 ) : (
-                  <TextLink onClick={resend}>Send a new code</TextLink>
+                  <TextLink onClick={resend}>{resending ? 'Sending…' : 'Send a new code'}</TextLink>
                 )}
               </p>
-            </div>
-
-            <p className="mt-auto pt-8 text-small text-ink2">
-              No email yet? Look in your spam folder. The code is valid for one hour.
-            </p>
-          </motion.div>
+            </ActionBar>
+          </motion.form>
         )}
       </AnimatePresence>
     </Screen>

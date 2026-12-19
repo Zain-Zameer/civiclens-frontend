@@ -81,7 +81,12 @@ export function ComplaintCard({
           <div className="flex items-start justify-between gap-2">
             <h3 className="line-clamp-2 text-label text-ink">{CATEGORY[complaint.category].label}</h3>
             <span className="flex shrink-0 items-center gap-1.5">
-              {updated && <span className="size-2 rounded-full bg-danger" />}
+              {updated && (
+                <span className="inline-flex items-center gap-1 text-caption text-danger">
+                  <span className="size-2 rounded-full bg-danger" />
+                  Updated
+                </span>
+              )}
               <StatusTag status={complaint.status} />
             </span>
           </div>

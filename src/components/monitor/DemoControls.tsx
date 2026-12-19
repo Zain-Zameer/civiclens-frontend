@@ -1,211 +1,238 @@
 /**
- * The panel that is operated live, on a phone, in front of an audience.
+ * Demo mode's sample strip: the bundled photos, in the order you would show
+ * them in class.
  *
- * So: big targets, words instead of icons-only, and no hidden state. The
- * live/demo switch is two chips rather than a toggle, because a toggle makes
- * the viewer guess which way is "on".
+ *   1-5  damage photos, mildest expected grade first
+ *   6    the "before" photo of the repair pair (graded like any damage photo)
+ *   7-8  two repair proofs: one that should pass, one that should fail
  *
- * It owns no state of its own — the screen above holds the mode and the clock,
- * and this component only draws them and calls back.
+ * The file names in samples.json do not always match what the grader says
+ * ("medium-crack" grades severe), so the strip never shows them. It labels
+ * each photo from `expected_severity` and `role` instead, and calls the grade
+ * "expected" because the model, not the file, has the last word.
  */
 
-import {
-  ArrowCounterClockwise,
-  CircleNotch,
-  FastForward,
-  Pause,
-  Play,
-  VideoCamera,
-} from '@phosphor-icons/react'
+import { CircleNotch, SealCheck } from '@phosphor-icons/react'
 
-import { Chip } from '../bits'
-import {
-  simStamp,
-  type MonitorConfig,
-  type MonitorMode,
-} from '../../lib/monitoring'
-import type { useSimClock } from '../../lib/simClock'
+import { ErrorState } from '../bits'
+import { SEVERITY_META, type DamageSeverity, type MonitorSample } from '../../lib/monitoring'
 import { cn, haptic } from '../../lib/ui'
+import { SeverityBadge } from './SeverityBadge'
 
-export function DemoControls({
-  mode,
-  onModeChange,
-  samples,
-  onPickSample,
-  busySample,
-  clock,
-  speeds,
-  onTick,
+const RANK: Record<DamageSeverity, number> = { minor: 0, medium: 1, severe: 2, dangerous: 3 }
+const ROLE_ORDER: Record<MonitorSample['role'], number> = { damage: 0, before: 1, after: 2 }
+
+export interface DemoSample extends MonitorSample {
+  /** 1-based position in the guided demo */
+  step: number
+  /** what the strip prints, derived from role + expected grade */
+  label: string
+  /** one sentence for screen readers and the caption under the strip */
+  description: string
+}
+
+/** "Proof: same spot" from "Repaired (same spot)"; falls back to the name. */
+function proofLabel(name: string): string {
+  const inner = name.match(/\(([^)]+)\)/)?.[1]
+  return inner ? `Proof: ${inner}` : `Proof: ${name}`
+}
+
+/** Sorts the samples into the guided order and gives each an honest label. */
+export function orderSamples(samples: MonitorSample[]): DemoSample[] {
+  return [...samples]
+    .sort((a, b) => {
+      const role = ROLE_ORDER[a.role] - ROLE_ORDER[b.role]
+      if (role !== 0) return role
+      const ra = a.expected_severity ? RANK[a.expected_severity] : 9
+      const rb = b.expected_severity ? RANK[b.expected_severity] : 9
+      return ra - rb
+    })
+    .map((s, i) => {
+      const expected = s.expected_severity ? SEVERITY_META[s.expected_severity].label : null
+      const label =
+        s.role === 'after'
+          ? proofLabel(s.name)
+          : s.role === 'before'
+            ? 'Before repair'
+            : `${expected ?? 'Damage'} expected`
+      const description =
+        s.role === 'after'
+          ? `Repair proof photo. ${s.note ?? ''}`.trim()
+          : `${s.role === 'before' ? 'Before-repair photo' : 'Damage photo'}${
+              expected ? `, expected damage severity ${expected}` : ''
+            }. ${s.note ?? ''}`.trim()
+      return { ...s, step: i + 1, label, description }
+    })
+}
+
+function Thumb({
+  sample,
+  busy,
+  current,
+  disabled,
+  onPick,
 }: {
-  mode: MonitorMode
-  onModeChange: (m: MonitorMode) => void
-  samples: MonitorConfig['samples']
-  onPickSample: (id: string) => void
-  /** the sample id currently being sent, so one thumbnail can show a spinner */
-  busySample: string | null
-  clock: ReturnType<typeof useSimClock>
-  speeds: { value: number; label: string }[]
-  onTick?: () => void
+  sample: DemoSample
+  busy: boolean
+  current: boolean
+  disabled: boolean
+  onPick: () => void
 }) {
-  const paused = clock.clock?.paused ?? false
-  const speed = clock.clock?.speed ?? 1
+  return (
+    <li className="w-24 shrink-0 snap-start">
+      <button
+        type="button"
+        disabled={disabled}
+        aria-busy={busy || undefined}
+        aria-label={`Sample ${sample.step}: ${sample.label}${current ? ', showing in the feed' : ''}`}
+        aria-describedby={`sample-${sample.id}-d`}
+        onClick={() => {
+          haptic(10)
+          onPick()
+        }}
+        className="block w-full rounded-tag text-left outline-none press focus-ring-media disabled:cursor-not-allowed"
+      >
+        <span
+          className={cn(
+            'relative block aspect-photo w-full overflow-hidden rounded-tag bg-on-media/10',
+            current && 'ring-2 ring-yellow ring-offset-2 ring-offset-media',
+          )}
+        >
+          <img src={sample.url} alt="" loading="lazy" className="size-full object-cover" draggable={false} />
+          <span
+            aria-hidden
+            className="num absolute left-1 top-1 grid size-6 place-items-center rounded-full bg-media/80 text-caption text-on-media"
+          >
+            {sample.step}
+          </span>
+          {busy && (
+            <span className="absolute inset-0 grid place-items-center bg-media/70">
+              <CircleNotch size={22} className="animate-spin text-on-media" aria-hidden />
+            </span>
+          )}
+        </span>
+        <span className="mt-1.5 flex min-h-tap flex-col items-start gap-1">
+          {sample.role === 'damage' && sample.expected_severity ? (
+            <SeverityBadge severity={sample.expected_severity} size="sm" />
+          ) : sample.role === 'after' ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-on-media px-2.5 py-1 text-caption text-media">
+              <SealCheck size={14} weight="fill" aria-hidden />
+              Proof
+            </span>
+          ) : (
+            <span className="inline-flex items-center rounded-full border-1.5 border-on-media/60 px-2.5 py-0.5 text-caption text-on-media">
+              Before
+            </span>
+          )}
+          <span className="text-caption font-normal text-on-media/80">
+            {sample.role === 'damage' ? 'expected grade' : sample.label.replace(/^Proof: /, '')}
+          </span>
+        </span>
+      </button>
+      <span id={`sample-${sample.id}-d`} className="sr-only">
+        {sample.description}
+      </span>
+    </li>
+  )
+}
+
+export function SampleStrip({
+  samples,
+  loading,
+  error,
+  onRetry,
+  onPick,
+  busyId,
+  currentId,
+  disabled,
+}: {
+  samples: DemoSample[]
+  loading: boolean
+  error: boolean
+  onRetry: () => void
+  /** grade a damage/before photo, or run a proof photo through the check */
+  onPick: (sample: DemoSample) => void
+  /** the sample being sent right now */
+  busyId: string | null
+  /** the sample on screen in the feed */
+  currentId: string | null
+  disabled: boolean
+}) {
+  const damage = samples.filter((s) => s.role !== 'after')
+  const proofs = samples.filter((s) => s.role === 'after')
+  const current = samples.find((s) => s.id === currentId) ?? null
 
   return (
-    <section className="card p-4">
-      {/* ------------------------------------------- live camera or samples */}
-      <p className="mb-2 text-tiny font-semibold uppercase tracking-wide text-ink2">
-        What the app is watching
-      </p>
-      <div className="flex gap-2">
-        <Chip
-          active={mode === 'live'}
-          onClick={() => {
-            haptic(8)
-            onModeChange('live')
-          }}
-          className="min-h-[48px] flex-1 justify-center"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <VideoCamera size={18} weight={mode === 'live' ? 'fill' : 'regular'} aria-hidden />
-            Live camera
-          </span>
-        </Chip>
-        <Chip
-          active={mode === 'demo'}
-          onClick={() => {
-            haptic(8)
-            onModeChange('demo')
-          }}
-          className="min-h-[48px] flex-1 justify-center"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <FastForward size={18} weight={mode === 'demo' ? 'fill' : 'regular'} aria-hidden />
-            Demo samples
-          </span>
-        </Chip>
+    <section aria-labelledby="samples-title" className="border-b border-on-media/15 pb-4 pt-4">
+      <div className="px-screen">
+        <h2 id="samples-title" className="text-label text-on-media">
+          Demo samples
+        </h2>
+        <p className="mt-0.5 text-tiny text-on-media/70">
+          Tap in order: damage first, then the repair pair.
+        </p>
       </div>
 
-      {/* --------------------------------------------- the bundled photos */}
-      {mode === 'demo' && (
-        <div className="mt-4">
-          <p className="mb-2 text-tiny font-semibold uppercase tracking-wide text-ink2">
-            Tap a photo to analyse it
-          </p>
-          {samples.length === 0 ? (
-            <p className="text-small text-ink2">
-              The server has no sample photos bundled yet.
-            </p>
-          ) : (
-            <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 no-scrollbar">
-              {samples.map((s) => {
-                const busy = busySample === s.id
-                return (
-                  <button
+      {loading ? (
+        <div role="status" className="mt-3 flex gap-3 overflow-hidden px-screen">
+          <span className="sr-only">Loading the sample photos…</span>
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} aria-hidden className="block aspect-photo w-24 shrink-0 rounded-tag bg-on-media/10" />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="mt-3 px-screen">
+          <ErrorState
+            compact
+            title="Couldn't load the sample photos"
+            body="Check the server is running, then try again."
+            onRetry={onRetry}
+          />
+        </div>
+      ) : samples.length === 0 ? (
+        <p className="mt-3 px-screen text-small text-on-media/80">
+          The server has no sample photos bundled. Live camera mode still works.
+        </p>
+      ) : (
+        <div className="mt-3 flex snap-x gap-3 overflow-x-auto px-screen pb-1 no-scrollbar">
+          <ul aria-label="Damage photos" className="flex gap-3">
+            {damage.map((s) => (
+              <Thumb
+                key={s.id}
+                sample={s}
+                busy={busyId === s.id}
+                current={currentId === s.id}
+                disabled={disabled}
+                onPick={() => onPick(s)}
+              />
+            ))}
+          </ul>
+          {proofs.length > 0 && (
+            <>
+              <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-on-media/20" />
+              <ul aria-label="Repair proof photos" className="flex gap-3">
+                {proofs.map((s) => (
+                  <Thumb
                     key={s.id}
-                    type="button"
-                    disabled={!!busySample}
-                    onClick={() => {
-                      haptic(10)
-                      onPickSample(s.id)
-                    }}
-                    className={cn(
-                      'w-[104px] shrink-0 overflow-hidden rounded-input border border-line bg-surface text-left press focus-ring',
-                      'disabled:opacity-60',
-                      busy && 'border-primary',
-                    )}
-                  >
-                    <span className="relative block h-[78px] w-full bg-fill">
-                      {s.url && (
-                        <img
-                          src={s.url}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                      )}
-                      {busy && (
-                        <span className="absolute inset-0 grid place-items-center bg-surface/80">
-                          <CircleNotch size={22} className="animate-spin text-primary" aria-hidden />
-                        </span>
-                      )}
-                    </span>
-                    <span className="block px-2 py-2 text-tiny font-semibold text-ink">
-                      {s.name}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
+                    sample={s}
+                    busy={busyId === s.id}
+                    current={currentId === s.id}
+                    disabled={disabled}
+                    onPick={() => onPick(s)}
+                  />
+                ))}
+              </ul>
+            </>
           )}
         </div>
       )}
 
-      {/* ------------------------------------------------- the demo clock */}
-      <div className="mt-4 border-t border-line pt-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-tiny font-semibold uppercase tracking-wide text-ink2">Demo clock</p>
-            <p className="num mt-0.5 truncate text-lede text-ink">
-              {clock.simNow ? simStamp(clock.simNow.toISOString()) : 'Reading the clock…'}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label={paused ? 'Start the demo clock' : 'Pause the demo clock'}
-            onClick={() => {
-              haptic(8)
-              void clock.setPaused(!paused)
-            }}
-            className={cn(
-              'grid h-12 w-12 shrink-0 place-items-center rounded-full press focus-ring',
-              paused ? 'bg-primary text-on-primary' : 'bg-fill text-ink',
-            )}
-          >
-            {paused ? <Play size={22} weight="fill" /> : <Pause size={22} weight="fill" />}
-          </button>
-        </div>
-
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-          {speeds.map((s) => (
-            <Chip
-              key={s.value}
-              active={speed === s.value}
-              onClick={() => {
-                haptic(6)
-                void clock.setSpeed(s.value)
-              }}
-              className="min-h-[44px]"
-            >
-              {s.label}
-            </Chip>
-          ))}
-        </div>
-
-        <p className="mt-2 text-tiny text-ink2">
-          The demo clock runs fast so a six-month repair window plays out in about a minute.
+      {current && (
+        <p className="mt-2 max-w-prose px-screen text-tiny text-on-media/80" aria-hidden>
+          <span className="font-semibold text-on-media">Sample {current.step}.</span>{' '}
+          {current.note}
         </p>
-        {clock.error && <p className="mt-1 text-tiny text-danger">{clock.error}</p>}
-
-        <div className="mt-3 flex gap-2">
-          <Chip
-            onClick={() => {
-              haptic(8)
-              void clock.reset()
-            }}
-            className="min-h-[44px]"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <ArrowCounterClockwise size={16} weight="bold" aria-hidden />
-              Reset
-            </span>
-          </Chip>
-          {onTick && (
-            <Chip onClick={() => { haptic(8); onTick() }} className="min-h-[44px]">
-              Check now
-            </Chip>
-          )}
-        </div>
-      </div>
+      )}
     </section>
   )
 }

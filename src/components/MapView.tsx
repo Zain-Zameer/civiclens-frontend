@@ -36,8 +36,8 @@ function dot(complaint: Complaint) {
   return L.divIcon({
     className: '',
     html: fixed
-      ? `<span class="map-pin map-pin--fixed" style="width:${size}px;height:${size}px">${CHECK_SVG}</span>`
-      : `<span class="map-pin map-pin--sev${level}" style="width:${size}px;height:${size}px">${level}</span>`,
+      ? `<span class="map-pin map-pin--fixed map-pin--s${size}">${CHECK_SVG}</span>`
+      : `<span class="map-pin map-pin--sev${level} map-pin--s${size}">${level}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   })
@@ -48,7 +48,7 @@ function clusterDot(count: number, worst: number) {
   const size = count > 20 ? 44 : count > 8 ? 40 : 36
   return L.divIcon({
     className: '',
-    html: `<span class="map-pin map-pin--cluster map-pin--sev${level}" style="width:${size}px;height:${size}px">${count}</span>`,
+    html: `<span class="map-pin map-pin--cluster map-pin--sev${level} map-pin--s${size}">${count}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   })
@@ -289,7 +289,7 @@ export function MiniMap({
         position={[lat, lng]}
         icon={L.divIcon({
           className: '',
-          html: `<span class="map-pin map-pin--sev${level}" style="width:26px;height:26px">${level}</span>`,
+          html: `<span class="map-pin map-pin--sev${level} map-pin--s26">${level}</span>`,
           iconSize: [26, 26],
           iconAnchor: [13, 13],
         })}

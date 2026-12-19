@@ -4,9 +4,16 @@ import { useRef, useState, type ReactNode } from 'react'
 
 import { cn, haptic } from '../lib/ui'
 
+/* Gesture physics, not layout: how far the finger travels before a release
+   refreshes, and the most the content can be pulled. */
 const THRESHOLD = 66
 const MAX = 104
 
+/**
+ * Pull down at the top of the list to refresh. This is a touch shortcut only:
+ * every screen that uses it also refreshes itself through realtime, and shows
+ * a Retry button when a load fails, so nobody needs the gesture (WCAG 2.5.7).
+ */
 export function PullToRefresh({
   onRefresh,
   children,
@@ -49,20 +56,24 @@ export function PullToRefresh({
     <div className={cn('relative flex min-h-0 flex-1 flex-col', className)}>
       <motion.div
         style={{ opacity, y: shift }}
-        className="pointer-events-none absolute inset-x-0 top-1 z-20 grid place-items-center"
+        className="pointer-events-none absolute inset-x-0 top-1 z-raised grid place-items-center"
+        aria-hidden
       >
         <motion.div
           style={{ rotate, scale }}
-          className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-primary shadow-card"
+          className="grid size-10 place-items-center rounded-full border border-line bg-surface text-primary shadow-card"
         >
-          <ArrowsClockwise size={20} weight="bold" className={cn(busy && 'animate-spin')} aria-hidden />
+          <ArrowsClockwise size={20} className={cn(busy && 'animate-spin')} />
         </motion.div>
       </motion.div>
+      <span role="status" className="sr-only">
+        {busy ? 'Refreshing…' : ''}
+      </span>
 
       <motion.div
         ref={scroller}
         style={{ y }}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain no-scrollbar"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain no-scrollbar"
         onTouchStart={(e) => {
           if ((scroller.current?.scrollTop ?? 1) <= 0) {
             startY.current = e.touches[0].clientY

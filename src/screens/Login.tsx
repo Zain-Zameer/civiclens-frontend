@@ -1,14 +1,17 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { Button, Field } from '../components/bits'
-import { Screen, Wordmark } from '../components/shell'
+import { ActionBar, Button, ErrorState, Field, TextLink } from '../components/bits'
+import { authProblem } from '../components/citizen/messages'
+import { PasswordToggle } from '../components/citizen/PasswordToggle'
+import { Screen, Wordmark, useDocumentTitle } from '../components/shell'
 import { useAuth } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import { haptic } from '../lib/ui'
 
 export function Login() {
+  useDocumentTitle('Log in')
   const navigate = useNavigate()
   const setPendingEmail = useAuth((s) => s.setPendingEmail)
   const [email, setEmail] = useState('')
@@ -16,6 +19,7 @@ export function Login() {
   const [show, setShow] = useState(false)
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [serverError, setServerError] = useState<string | null>(null)
 
   const errors = {
     email: !/\S+@\S+\.\S+/.test(email.trim()) ? 'Please enter an email like you@gmail.com.' : undefined,
@@ -27,25 +31,31 @@ export function Login() {
     setTried(true)
     if (errors.email || errors.password || busy) return
     setBusy(true)
+    setServerError(null)
     haptic(10)
     const cleanEmail = email.trim().toLowerCase()
 
-    const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password })
+    let result: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>
+    try {
+      result = await supabase.auth.signInWithPassword({ email: cleanEmail, password })
+    } catch (err) {
+      setBusy(false)
+      setServerError(authProblem((err as Error).message))
+      return
+    }
+    const { data, error } = result
 
     if (error) {
       setBusy(false)
       if (/not confirmed|email_not_confirmed/i.test(error.message)) {
         setPendingEmail(cleanEmail)
         await supabase.auth.resend({ type: 'signup', email: cleanEmail })
-        toast.info('Your email is not confirmed yet. We sent a new code.')
-        navigate('/verify', { replace: true })
+        toast.info('Your email is not confirmed yet. We sent you a new code.')
+        navigate('/verify', { replace: true, state: { from: '/login' } })
         return
       }
-      toast.error(
-        /invalid login/i.test(error.message)
-          ? 'That email and password do not match an account.'
-          : error.message,
-      )
+      haptic([25, 50, 25])
+      setServerError(authProblem(error.message))
       return
     }
 
@@ -54,60 +64,61 @@ export function Login() {
   }
 
   return (
-    <Screen className="px-screen">
-      <div className="pb-6 pt-4 safe-top">
-        <Wordmark />
-      </div>
+    <Screen>
+      <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
+        <div className="flex-1 px-screen pb-6">
+          <div className="pb-8 pt-3 safe-top">
+            <Wordmark />
+          </div>
 
-      <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col pb-8">
-        <h1 className="text-title text-ink">Welcome back</h1>
-        <p className="mt-2 text-body text-ink2">
-          Log in to follow your reports and see what the city has fixed.
-        </p>
+          <h1 className="text-title text-ink">Welcome back</h1>
+          <p className="mt-2 max-w-prose text-body text-ink2">
+            Log in to follow your reports and see what the city has fixed.
+          </p>
 
-        <div className="mt-7 space-y-5">
-          <Field
-            label="Email"
-            type="email"
-            inputMode="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@gmail.com"
-            autoComplete="email"
-            error={errors.email}
-            showErrors={tried}
-          />
-          <Field
-            label="Password"
-            type={show ? 'text' : 'password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            error={errors.password}
-            showErrors={tried}
-            right={
-              <button
-                type="button"
-                onClick={() => setShow((v) => !v)}
-                className="rounded px-2 py-2 text-small font-semibold text-primary press focus-ring"
-              >
-                {show ? 'Hide' : 'Show'}
-              </button>
-            }
-          />
+          <div className="mt-8 space-y-5">
+            <Field
+              label="Email"
+              type="email"
+              inputMode="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setServerError(null)
+              }}
+              placeholder="you@gmail.com"
+              autoComplete="email"
+              autoCapitalize="none"
+              error={errors.email}
+              showErrors={tried}
+            />
+            <Field
+              label="Password"
+              type={show ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                setServerError(null)
+              }}
+              autoComplete="current-password"
+              error={errors.password}
+              showErrors={tried}
+              right={<PasswordToggle shown={show} onToggle={() => setShow((v) => !v)} />}
+            />
+          </div>
         </div>
 
-        <div className="mt-auto pt-8">
+        <ActionBar>
+          {serverError && (
+            <ErrorState compact className="mb-3" title="Couldn't log you in" body={serverError} />
+          )}
           <Button type="submit" loading={busy}>
             Log in
           </Button>
-          <p className="mt-5 text-center text-body text-ink2">
-            New here?{' '}
-            <Link to="/signup" className="font-semibold text-primary underline-offset-2 active:underline">
-              Create an account
-            </Link>
+          <p className="mt-1 text-center text-body text-ink2">
+            New here? <TextLink to="/signup">Create an account</TextLink>
           </p>
-        </div>
+        </ActionBar>
       </form>
     </Screen>
   )

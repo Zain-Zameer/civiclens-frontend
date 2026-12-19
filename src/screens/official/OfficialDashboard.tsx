@@ -1,47 +1,51 @@
-import { CheckCircle, MapTrifold, SignOut, VideoCamera } from '@phosphor-icons/react'
+import { CheckCircle, FunnelSimple, MapTrifold, SlidersHorizontal, Tray } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { Chip, EmptyState, IconButton, SkeletonCard, StatCard } from '../../components/bits'
+import {
+  Button,
+  Chip,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  LoadingGroup,
+  SkeletonCard,
+  TextLink,
+} from '../../components/bits'
 import { ComplaintCard } from '../../components/ComplaintCard'
 import { ComplaintsMap } from '../../components/MapView'
-import { AppBar, Staggered } from '../../components/shell'
+import {
+  FilterSheet,
+  SEVERITY_FLOORS,
+  STATUS_FILTERS,
+  statusFilterLabel,
+  useQueueFilters,
+} from '../../components/official/QueueFilters'
+import { QueueSummary, QueueSummarySkeleton } from '../../components/official/QueueSummary'
+import { AppBar, Screen, Staggered } from '../../components/shell'
 import { useComplaints, useDepartments, useRealtime } from '../../lib/queries'
 import { useAuth } from '../../lib/store'
 import { lastKnown } from '../../lib/useLocation'
-import { CATEGORY, cn, ease, haptic, shortAddress } from '../../lib/ui'
-import type { Complaint, Status } from '../../lib/types'
+import { CATEGORY, cn, dur, easeMove, haptic, sev, shortAddress } from '../../lib/ui'
+import type { Complaint } from '../../lib/types'
 
-const STATUS_FILTERS: (Status | 'open' | 'all')[] = [
-  'open',
-  'submitted',
-  'verified',
-  'assigned',
-  'in_progress',
-  'resolved',
-  'all',
-]
-const STATUS_LABEL: Record<string, string> = {
-  open: 'Open',
-  all: 'Everything',
-  submitted: 'New',
-  verified: 'Checked',
-  assigned: 'Assigned',
-  in_progress: 'Being fixed',
-  resolved: 'Fixed',
-}
+/** Cards that animate in; the rest render at once (DESIGN.md: stagger caps at 6). */
+const STAGGER_CAP = 6
 
+/**
+ * The operations queue. The whole page scrolls; only the filter row sticks, so
+ * the ranked list gets the screen. Filters live in the URL, so they survive
+ * opening a report and coming back.
+ */
 export function OfficialDashboard() {
   const navigate = useNavigate()
-  const { fullName, signOut } = useAuth()
+  const { fullName } = useAuth()
   const complaints = useComplaints()
   const departments = useDepartments()
-  const [status, setStatus] = useState<Status | 'open' | 'all'>('open')
-  const [dept, setDept] = useState<string | null>(null)
-  const [minSeverity, setMinSeverity] = useState(0)
-  const [showMap, setShowMap] = useState(true)
+  const f = useQueueFilters()
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const seen = useRef<Set<string>>(new Set())
 
   useRealtime(['complaints', 'status_events'], (change) => {
@@ -50,186 +54,284 @@ export function OfficialDashboard() {
     if (!row?.id || seen.current.has(row.id)) return
     seen.current.add(row.id)
     haptic(10)
-    toast(`New ${CATEGORY[row.category]?.short.toLowerCase() ?? ''} report`, {
-      description: `${shortAddress(row.address)} · how serious: ${row.final_severity} of 5`,
+    const s = sev(row.final_severity)
+    toast(`New report: ${CATEGORY[row.category]?.short ?? 'problem'}`, {
+      description: `${shortAddress(row.address)} · how serious ${s.level} of 5, ${s.label}`,
+      action: { label: 'View', onClick: () => navigate(`/official/complaint/${row.id}`) },
     })
   })
 
-  const all = complaints.data ?? []
+  const all = useMemo(() => complaints.data ?? [], [complaints.data])
+  const teams = departments.data ?? []
+  const teamName = f.team ? (teams.find((d) => d.id === f.team)?.name ?? 'One team') : null
+  const sevName = SEVERITY_FLOORS.find((s) => s.value === f.minSeverity && s.value)?.label ?? null
 
   const filtered = useMemo(() => {
     let rows = [...all]
-    if (status === 'open') rows = rows.filter((c) => !['resolved', 'rejected'].includes(c.status))
-    else if (status !== 'all') rows = rows.filter((c) => c.status === status)
-    if (dept) rows = rows.filter((c) => c.department_id === dept)
-    if (minSeverity) rows = rows.filter((c) => c.final_severity >= minSeverity)
+    if (f.status === 'open') rows = rows.filter((c) => c.status !== 'resolved' && c.status !== 'rejected')
+    else if (f.status !== 'all') rows = rows.filter((c) => c.status === f.status)
+    if (f.team) rows = rows.filter((c) => c.department_id === f.team)
+    if (f.minSeverity) rows = rows.filter((c) => c.final_severity >= f.minSeverity)
     return rows.sort(
       (a, b) => b.priority_score - a.priority_score || +new Date(b.created_at) - +new Date(a.created_at),
     )
-  }, [all, status, dept, minSeverity])
+  }, [all, f.status, f.team, f.minSeverity])
 
-  const stats = useMemo(() => {
-    const open = all.filter((c) => !['resolved', 'rejected'].includes(c.status))
-    const weekAgo = Date.now() - 7 * 86_400_000
-    const fixedWeek = all.filter((c) => c.resolved_at && new Date(c.resolved_at).getTime() >= weekAgo)
-    const fixed = all.filter((c) => c.resolved_at)
-    const avgHours = fixed.length
-      ? fixed.reduce(
-          (s, c) =>
-            s + (new Date(c.resolved_at!).getTime() - new Date(c.created_at).getTime()) / 3_600_000,
-          0,
-        ) / fixed.length
-      : 0
-    const avg = !fixed.length
-      ? '—'
-      : avgHours < 1
-        ? `${Math.max(1, Math.round(avgHours * 60))}m`
-        : avgHours < 48
-          ? `${avgHours.toFixed(1)}h`
-          : `${Math.round(avgHours / 24)}d`
-    return {
-      open: open.length,
-      fixedWeek: fixedWeek.length,
-      avg,
-      urgent: open.filter((c) => c.final_severity >= 5).length,
-    }
-  }, [all])
-
+  const ids = filtered.map((c) => c.id).join(',')
   const dataCenter = useMemo<[number, number] | null>(() => {
     if (!filtered.length) return null
     const lat = filtered.reduce((s, c) => s + c.lat, 0) / filtered.length
     const lng = filtered.reduce((s, c) => s + c.lng, 0) / filtered.length
     return [Number(lat.toFixed(4)), Number(lng.toFixed(4))]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered.map((c) => c.id).join(',')])
+  }, [ids])
+
+  const stuck = useStuck()
+  const loading = complaints.isPending
+  const failed = complaints.isError && !complaints.data
+  const staleError = complaints.isError && !!complaints.data
+  const filterKey = `${f.status}|${f.team}|${f.minSeverity}`
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <Screen>
       <AppBar
         title="Operations"
         subtitle={fullName || 'City operations'}
+        sticky={false}
         right={
-          <div className="flex">
-            {/* the live watch: the alerts and reminders land with this officer */}
-            <IconButton label="Live watch" onClick={() => navigate('/official/watch')}>
-              <VideoCamera size={22} />
-            </IconButton>
+          !failed && (
             <IconButton
-              label={showMap ? 'Hide the map' : 'Show the map'}
-              onClick={() => setShowMap((m) => !m)}
+              label={f.showMap ? 'Hide the map' : 'Show the map'}
+              pressed={f.showMap}
+              onClick={() => f.setShowMap(!f.showMap)}
+              className={f.showMap ? 'bg-primary-tint text-primary' : undefined}
             >
-              <MapTrifold size={22} weight={showMap ? 'fill' : 'regular'} className={showMap ? 'text-primary' : ''} />
+              <MapTrifold size={24} weight={f.showMap ? 'fill' : 'regular'} aria-hidden />
             </IconButton>
-            <IconButton
-              label="Log out"
-              onClick={async () => {
-                await signOut()
-                navigate('/login', { replace: true })
-              }}
-            >
-              <SignOut size={22} />
-            </IconButton>
-          </div>
+          )
         }
       />
 
-      <div className="grid shrink-0 grid-cols-4 gap-2 px-screen pb-4">
-        <StatCard label="Open" value={stats.open} />
-        <StatCard label="Fixed 7d" value={stats.fixedWeek} />
-        <StatCard label="Avg fix" value={stats.avg} />
-        <StatCard
-          label="Urgent"
-          value={stats.urgent}
-          emphasis={stats.urgent > 0}
+      {failed ? (
+        /* a failed load must never read as "the queue is clear" */
+        <ErrorState
+          className="flex-1"
+          title="Couldn't load the queue"
+          body="The reports did not arrive, so this is not an empty queue. Check your connection and try again."
+          onRetry={() => void complaints.refetch()}
+          retrying={complaints.isFetching}
         />
-      </div>
-
-      <AnimatePresence initial={false}>
-        {showMap && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 180, opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.24, ease }}
-            className="mx-screen shrink-0 overflow-hidden rounded-card border border-line"
-          >
-            <ComplaintsMap
-              complaints={filtered}
-              center={dataCenter ?? [lastKnown().lat, lastKnown().lng]}
-              zoom={14}
-              recenterTo={dataCenter}
-              onSelect={(c) => navigate(`/official/complaint/${c.id}`)}
-              className="h-full w-full"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="shrink-0 space-y-2 px-screen pb-3 pt-4">
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          {STATUS_FILTERS.map((s) => (
-            <Chip key={s} active={status === s} onClick={() => setStatus(s)}>
-              {STATUS_LABEL[s]}
-            </Chip>
-          ))}
-        </div>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          <Chip active={!dept} onClick={() => setDept(null)}>
-            All teams
-          </Chip>
-          {(departments.data ?? []).map((d) => (
-            <Chip key={d.id} active={dept === d.id} onClick={() => setDept(d.id)}>
-              {d.name.split(' ')[0]}
-            </Chip>
-          ))}
-          {[3, 4, 5].map((n) => (
-            <Chip
-              key={n}
-              active={minSeverity === n}
-              onClick={() => setMinSeverity(minSeverity === n ? 0 : n)}
-            >
-              {n}+ serious
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-screen pb-8 no-scrollbar">
-        <p className="mb-3 text-small text-ink2">
-          Most urgent first · <span className="num">{filtered.length}</span>
-        </p>
-
-        {complaints.isLoading ? (
+      ) : loading ? (
+        <LoadingGroup label="Loading the queue" className="space-y-6 px-screen pb-8">
+          <QueueSummarySkeleton />
           <div className="space-y-3">
             <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
           </div>
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            icon={<CheckCircle size={30} aria-hidden />}
-            title="Nothing in the queue"
-            body="Nothing matches these filters. New reports appear here as soon as residents send them."
-          />
-        ) : (
-          <Staggered className="space-y-3">
-            {filtered.map((c, i) => (
-              <div key={c.id} className="relative">
-                <span
-                  className={cn(
-                    'num absolute -left-0.5 -top-1.5 z-10 grid h-6 min-w-[24px] place-items-center rounded-full px-1.5 text-tiny font-semibold text-white',
-                  )}
-                  style={{ background: 'rgb(var(--text))' }}
-                  aria-hidden
+        </LoadingGroup>
+      ) : (
+        <>
+          <div className="px-screen">
+            <QueueSummary all={all} />
+          </div>
+
+          {/* the map: collapsible, inside the page scroll so it never steals the queue's space */}
+          <AnimatePresence initial={false}>
+            {f.showMap && (
+              <motion.div
+                key="map"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: dur.slow, ease: easeMove }}
+                className="overflow-hidden"
+              >
+                <div className="px-screen pt-4">
+                  {/* the box keeps its aspect ratio from the first frame, so Leaflet
+                      measures the right size even while the panel opens */}
+                  <div className="aspect-wide overflow-hidden rounded-card border border-line bg-fill">
+                    <ComplaintsMap
+                      complaints={filtered}
+                      center={dataCenter ?? [lastKnown().lat, lastKnown().lng]}
+                      zoom={14}
+                      recenterTo={dataCenter}
+                      onSelect={(c) => navigate(`/official/complaint/${c.id}`)}
+                      className="size-full"
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* sentinel: when it scrolls away, the filter row is stuck */}
+          <div ref={stuck.ref} aria-hidden className="h-4" />
+
+          <div
+            className={cn(
+              'sticky-notch sticky z-sticky bg-bg pb-3 pt-2 transition-colors duration-fast ease-out',
+              'border-b',
+              stuck.on ? 'border-line' : 'border-transparent',
+            )}
+          >
+            {stuck.on && (
+              <div aria-hidden className="notch-cover absolute inset-x-0 bottom-full bg-bg" />
+            )}
+            <div className="flex items-center">
+              <div className="shrink-0 pl-screen pr-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  full={false}
+                  onClick={() => setFiltersOpen(true)}
+                  icon={<SlidersHorizontal size={20} aria-hidden />}
                 >
-                  {i + 1}
-                </span>
-                <ComplaintCard complaint={c} to={`/official/complaint/${c.id}`} urgentRail />
+                  Filters
+                  {f.extraCount > 0 && (
+                    <span className="num grid min-w-6 place-items-center rounded-full bg-ink px-1.5 py-0.5 text-caption text-bg">
+                      {f.extraCount}
+                      <span className="sr-only"> active</span>
+                    </span>
+                  )}
+                </Button>
               </div>
-            ))}
-          </Staggered>
-        )}
-      </div>
-    </div>
+              <span aria-hidden className="h-6 w-px shrink-0 bg-line" />
+              {/* scrolls sideways; the last chip is cut at the edge, which shows there is more */}
+              <div
+                role="group"
+                aria-label="Status"
+                className="flex min-w-0 flex-1 snap-x gap-2 overflow-x-auto scroll-px-3 pl-2 pr-screen no-scrollbar"
+              >
+                {STATUS_FILTERS.map((s) => (
+                  <Chip key={s} active={f.status === s} onClick={() => f.setStatus(s)} className="snap-start">
+                    {statusFilterLabel(s)}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <section aria-labelledby="queue-heading" className="flex-1 px-screen pb-8 pt-3">
+            <h2 id="queue-heading" className="sr-only">
+              Queue
+            </h2>
+            <div className="mb-3 flex min-h-tap flex-wrap items-center gap-x-3 gap-y-1">
+              <p role="status" aria-live="polite" className="min-w-0 flex-1 text-small text-ink2">
+                <span className="num font-semibold text-ink">{filtered.length}</span>{' '}
+                {filtered.length === 1 ? 'report' : 'reports'}
+                {f.status !== 'all' && <> · {statusFilterLabel(f.status).toLowerCase()}</>}
+                {teamName && <> · {teamName}</>}
+                {sevName && <> · {sevName.toLowerCase()}</>}
+                {filtered.length > 1 && <> · most urgent first</>}
+              </p>
+              {f.extraCount > 0 && <TextLink onClick={f.clearExtra}>Clear filters</TextLink>}
+            </div>
+
+            {staleError && (
+              <ErrorState
+                compact
+                className="mb-3"
+                title="Couldn't refresh the queue"
+                body="Showing the last list we loaded. New reports may be missing."
+                onRetry={() => void complaints.refetch()}
+                retrying={complaints.isFetching}
+              />
+            )}
+
+            {filtered.length === 0 ? (
+              <QueueEmpty
+                total={all.length}
+                filtered={f.extraCount > 0 || (f.status !== 'open' && f.status !== 'all')}
+                onClear={f.clearAll}
+              />
+            ) : (
+              <>
+                <Staggered key={filterKey} className="space-y-3">
+                  {filtered.slice(0, STAGGER_CAP).map((c, i) => (
+                    <ComplaintCard key={c.id} complaint={c} rank={i + 1} urgentRail to={`/official/complaint/${c.id}`} />
+                  ))}
+                </Staggered>
+                {filtered.length > STAGGER_CAP && (
+                  <div className="mt-3 space-y-3">
+                    {filtered.slice(STAGGER_CAP).map((c, i) => (
+                      <ComplaintCard
+                        key={c.id}
+                        complaint={c}
+                        rank={i + STAGGER_CAP + 1}
+                        urgentRail
+                        to={`/official/complaint/${c.id}`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        </>
+      )}
+
+      <FilterSheet
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        departments={teams}
+        departmentsState={departments.isPending ? 'loading' : departments.isError && !departments.data ? 'error' : 'ready'}
+        onRetryDepartments={() => void departments.refetch()}
+        team={f.team}
+        onTeam={f.setTeam}
+        minSeverity={f.minSeverity}
+        onMinSeverity={f.setMinSeverity}
+        matching={filtered.length}
+        onClear={f.clearExtra}
+      />
+    </Screen>
   )
+}
+
+/* ------------------------------------------------------------ helpers */
+
+function QueueEmpty({ total, filtered, onClear }: { total: number; filtered: boolean; onClear: () => void }) {
+  if (total === 0) {
+    return (
+      <EmptyState
+        icon={<Tray size={28} aria-hidden />}
+        title="No reports yet"
+        body="When residents send a report, it lands here, ranked by how urgent it is."
+      />
+    )
+  }
+  if (filtered) {
+    return (
+      <EmptyState
+        icon={<FunnelSimple size={28} aria-hidden />}
+        title="Nothing matches these filters"
+        body={`There are ${total} reports in total. Widen the filters to see them.`}
+        action={
+          <Button variant="secondary" onClick={onClear}>
+            Clear filters
+          </Button>
+        }
+      />
+    )
+  }
+  return (
+    <EmptyState
+      icon={<CheckCircle size={28} aria-hidden />}
+      title="The queue is clear"
+      body="Every report has been fixed or closed. New ones appear here the moment they arrive."
+    />
+  )
+}
+
+/** True once the sentinel has scrolled out of view, i.e. the sticky row is stuck. */
+function useStuck() {
+  const [el, setEl] = useState<HTMLDivElement | null>(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setOn(!e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [el])
+  return { ref: setEl, on }
 }

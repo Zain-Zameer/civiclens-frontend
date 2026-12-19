@@ -4,6 +4,11 @@ import { cn, haptic } from '../lib/ui'
 
 const LEN = 6
 
+/**
+ * Six one-digit boxes that behave like one field: typing moves forward,
+ * Backspace moves back, paste and SMS autofill fill every box. The boxes
+ * share the row's width, so they fit a 320px phone and never overflow.
+ */
 export function OtpInput({
   value,
   onChange,
@@ -11,6 +16,7 @@ export function OtpInput({
   error,
   disabled,
   autoFocus = true,
+  describedBy,
 }: {
   value: string
   onChange: (v: string) => void
@@ -18,6 +24,8 @@ export function OtpInput({
   error?: boolean
   disabled?: boolean
   autoFocus?: boolean
+  /** id of the help or error text under the boxes */
+  describedBy?: string
 }) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
 
@@ -83,13 +91,14 @@ export function OtpInput({
 
   return (
     <div
-      className={cn('flex justify-between gap-2', error && 'animate-nudge')}
+      className={cn('flex gap-2', error && 'animate-nudge')}
       role="group"
       aria-label="Six digit code"
+      aria-describedby={describedBy}
     >
       {Array.from({ length: LEN }).map((_, i) => {
         const char = value[i] ?? ''
-        const focused = value.length === i
+        const next = value.length === i
         return (
           <input
             key={i}
@@ -108,17 +117,17 @@ export function OtpInput({
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
-            aria-label={`Digit ${i + 1}`}
+            aria-label={`Digit ${i + 1} of ${LEN}`}
+            aria-invalid={error || undefined}
             maxLength={LEN}
             className={cn(
-              'num h-[56px] w-[48px] rounded-input border-[1.5px] bg-surface text-center',
-              'text-[1.5rem] font-semibold text-ink caret-primary',
-              'transition-[border-color,box-shadow] duration-200 ease-out focus:outline-none',
+              'num h-14 min-w-0 flex-1 rounded-input border-1.5 bg-surface text-center text-title text-ink caret-primary',
+              'transition duration-fast ease-out focus:outline-none disabled:bg-fill disabled:text-ink2',
               error
-                ? 'border-danger focus:border-danger focus:shadow-[0_0_0_3px_rgb(var(--danger)/0.14)]'
-                : focused || char
-                  ? 'border-primary focus:shadow-[0_0_0_3px_rgb(var(--primary-tint))]'
-                  : 'border-line2 focus:border-primary focus:shadow-[0_0_0_3px_rgb(var(--primary-tint))]',
+                ? 'border-danger focus:shadow-focus-danger'
+                : char || next
+                  ? 'border-primary focus:shadow-focus'
+                  : 'border-line2 focus:border-primary focus:shadow-focus',
             )}
           />
         )

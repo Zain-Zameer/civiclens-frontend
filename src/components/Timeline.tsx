@@ -6,7 +6,8 @@ import type { Status, StatusEvent } from '../lib/types'
 
 const FAILED_PREFIX = /^AI verification failed\s*[—-]\s*/
 
-function isFailedCheck(e: StatusEvent) {
+/** A refused after-photo, logged as a status event with this note prefix. */
+export function isFailedCheck(e: StatusEvent) {
   return FAILED_PREFIX.test(e.note ?? '')
 }
 

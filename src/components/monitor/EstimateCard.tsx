@@ -1,52 +1,73 @@
 /**
- * The centrepiece: "this will probably need fixing in about 4 to 6 months".
+ * The centrepiece: "May get worse in about 4 to 6 months".
  *
- * Two rules shape this card, both from the contract:
+ * Three rules from the contract shape this card:
  *
- * 1. Section 5 — the window is computed by OUR code, not by a model. That is
- *    why we can list the reasons underneath: every one of them is a rule that
- *    fired, not a sentence a model invented.
- * 2. Section 5 again — it must always read as an estimate, never a promised
- *    date. Hence the small "Estimate" label above the headline and the plain
- *    caveat under it.
+ * 1. Section 5: the window is computed by OUR code, not by a model. That is
+ *    why we can show the working: the base window for this damage on this
+ *    asset, times each factor that fired, equals the window.
+ * 2. Section 5 again: it must always read as an estimate, never a promised
+ *    date. The word "Estimate" sits on the headline itself.
+ * 3. Section 4.2: when nothing of known size was in the frame, the sizes are
+ *    a guess, and the card says so.
+ *
+ * The two countdowns name their target ("Next reminder" vs "Window ends"),
+ * because they measure different things.
  */
 
-import { CaretRight, Clock as ClockIcon, Info } from '@phosphor-icons/react'
+import { CaretDown, ClockCountdown, Info, Ruler } from '@phosphor-icons/react'
 
-import { Skeleton } from '../bits'
+import { LoadingGroup, Skeleton } from '../bits'
 import {
+  ALERT_META,
+  ASSET_LABEL,
   SEVERITY_META,
+  formatSimDuration,
   formatWindow,
-  simCountdown,
   type DamageSeverity,
   type Estimate,
+  type Grader,
+  type MonitorAlert,
 } from '../../lib/monitoring'
 import { cn } from '../../lib/ui'
+import { SeverityBadge } from './SeverityBadge'
+import { WindowBar, windowGeometry } from './WindowBar'
+
+function days(n: number): string {
+  return `${n} day${n === 1 ? '' : 's'}`
+}
 
 export function EstimateCard({
   estimate,
   severity,
   simNow,
-  dueAt,
+  detectedAt,
+  alerts = [],
+  grader,
   loading,
+  headingId,
 }: {
   estimate: Estimate | null
   severity: DamageSeverity | null
   simNow: Date | null
-  /** the sim deadline to count down to, usually the next pending alert */
-  dueAt?: string | null
+  /** sim time the damage was first seen: the start of the window bar */
+  detectedAt: string | null
+  /** this monitor's alerts, for the reminder ticks and the next-reminder countdown */
+  alerts?: MonitorAlert[]
+  /** the grade behind the estimate, for the size caveat and what the grader saw */
+  grader?: Grader | null
   loading?: boolean
+  headingId?: string
 }) {
   if (loading) {
     return (
-      <div className="card space-y-3 p-4">
-        <Skeleton className="h-3 w-20" />
-        <Skeleton className="h-9 w-3/4" />
-        <Skeleton className="h-3 w-full" />
-        <Skeleton className="h-2.5 w-full rounded-full" />
-        <Skeleton className="h-3.5 w-5/6" />
-        <Skeleton className="h-3.5 w-2/3" />
-      </div>
+      <LoadingGroup label="Loading the estimate" className="card space-y-3 p-4">
+        <Skeleton className="h-6 w-24 rounded-full" />
+        <Skeleton className="h-8 w-4/5" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-3 w-full rounded-full" />
+        <Skeleton className="h-4 w-2/3" />
+      </LoadingGroup>
     )
   }
 
@@ -55,97 +76,160 @@ export function EstimateCard({
   if (!estimate) {
     return (
       <div className="card p-4">
-        <p className="text-tiny font-semibold uppercase tracking-wide text-ink2">Estimate</p>
-        <p className="mt-1 text-lede text-ink">Nothing to estimate yet</p>
-        <p className="mt-1.5 text-tiny text-ink2">
-          Once the camera finds damage, the grader measures it and a repair window appears here.
+        <p id={headingId} className="text-label text-ink">
+          No estimate yet
+        </p>
+        <p className="mt-1 max-w-prose text-small text-ink2">
+          When damage is found, the grader measures it and our rules turn that into a window: how
+          long it may take to get worse. It appears here.
         </p>
       </div>
     )
   }
 
   const confidencePct = Math.round(Math.max(0, Math.min(1, estimate.confidence)) * 100)
-  const countdown = simCountdown(dueAt, simNow)
-  const accent = severity ? `rgb(var(${SEVERITY_META[severity].varName}))` : undefined
+  const now = simNow?.getTime() ?? null
+  const geometry = estimate.log_only
+    ? null
+    : windowGeometry(detectedAt, estimate.window_min_days, estimate.window_max_days, alerts)
+
+  // The countdown that matters to the official: the next reminder still waiting.
+  const nextPending = [...alerts]
+    .filter((a) => !a.sent_at && !a.cancelled_at)
+    .sort((a, b) => +new Date(a.due_at) - +new Date(b.due_at))[0]
+
+  const showCaveat = !!grader && !grader.size_reference_available
+  const shownSeverity = severity ?? estimate.severity
 
   return (
     <div className="card overflow-hidden">
       <div className="p-4">
         {/* ----------------------------------------------- the headline */}
-        <p className="text-tiny font-semibold uppercase tracking-wide text-ink2">Estimate</p>
-        <p className="mt-0.5 text-title text-ink" style={accent ? { color: accent } : undefined}>
-          {formatWindow(estimate)}
-        </p>
-        <p className="mt-1.5 text-tiny text-ink2">
-          An estimate from what the camera can see, not a promised date.
-        </p>
-
-        {/* --------------------------------------------- how sure we are */}
-        <div className="mt-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-label text-ink">How sure we are</span>
-            <span className="num text-label text-ink2">{confidencePct}% confident</span>
-          </div>
-          <div
-            className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-fill"
-            role="img"
-            aria-label={`${confidencePct} percent confident`}
-          >
-            <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
-              style={{ width: `${confidencePct}%` }}
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full border-1.5 border-line2 px-2.5 py-0.5 text-caption text-ink">
+            <Info size={14} aria-hidden />
+            Estimate
+          </span>
+          <SeverityBadge severity={shownSeverity} size="sm" />
         </div>
+        <p id={headingId} className="mt-2 text-title text-ink">
+          May get worse in {formatWindow(estimate).replace(/^about /, '')}
+        </p>
+        <p className="mt-1 text-small text-ink2">
+          An estimate from what the camera can see, not a promised date.{' '}
+          <span className="num whitespace-nowrap">{confidencePct}% confident.</span>
+        </p>
 
-        {/* ------------------------------------- countdown, or the calm note */}
+        {/* --------------------- the window, or the calm "logged only" note */}
         {estimate.log_only ? (
           <p className="mt-4 flex items-start gap-2 rounded-input bg-fill p-3 text-small text-ink2">
-            <Info size={18} className="mt-0.5 shrink-0 text-ink2" aria-hidden />
-            <span>Logged only — a hairline crack like this is watched, not escalated.</span>
+            <Info size={18} className="mt-0.5 shrink-0" aria-hidden />
+            <span>Logged only. A hairline crack like this is watched, not escalated, so no alert goes out.</span>
           </p>
-        ) : dueAt ? (
-          <p
-            className={cn(
-              'mt-4 flex items-center gap-2 rounded-input bg-fill p-3 text-small',
-              countdown.overdue ? 'text-danger' : 'text-ink2',
-            )}
-          >
-            <ClockIcon
-              size={18}
-              weight={countdown.overdue ? 'fill' : 'regular'}
-              className="shrink-0"
-              aria-hidden
-            />
-            <span>
-              <span className="font-semibold">{countdown.text}</span>
-              <span> on the demo clock</span>
-            </span>
-          </p>
+        ) : geometry ? (
+          <div className="mt-5">
+            <WindowBar geometry={geometry} simNow={simNow} severity={shownSeverity} />
+
+            <dl className="mt-4 space-y-2 text-small">
+              {nextPending && now !== null && (
+                <Countdown
+                  label={`Next: ${ALERT_META[nextPending.kind].label.toLowerCase()}`}
+                  ms={new Date(nextPending.due_at).getTime() - now}
+                />
+              )}
+              {now !== null && <Countdown label="Window ends" ms={geometry.end - now} danger />}
+            </dl>
+            <p className="mt-2 text-tiny text-ink2">Counted on the demo clock.</p>
+          </div>
         ) : null}
+
+        {/* ------------------------------------------------- size caveat */}
+        {showCaveat && (
+          <p className="mt-4 flex items-start gap-2 rounded-input bg-fill p-3 text-small text-ink2">
+            <Ruler size={18} className="mt-0.5 shrink-0" aria-hidden />
+            <span>Sizes are a guess: nothing of known size, like a kerb or a coin, was in view.</span>
+          </p>
+        )}
       </div>
 
-      {/* ------------------------------------------------- why we say that */}
-      {estimate.reasons.length > 0 && (
-        <div className="border-t border-line bg-surface px-4 py-3.5">
-          <p className="mb-2 text-tiny font-semibold uppercase tracking-wide text-ink2">
-            Why we say that
-          </p>
-          <ul className="space-y-2">
-            {estimate.reasons.map((reason, i) => (
-              <li key={`${i}-${reason.slice(0, 16)}`} className="flex items-start gap-2">
-                <CaretRight
-                  size={14}
-                  weight="bold"
-                  className="mt-1 shrink-0 text-primary"
-                  aria-hidden
-                />
-                <span className="text-small text-ink2">{reason}</span>
-              </li>
-            ))}
-          </ul>
+      {/* --------------------------------------------------- the working */}
+      <details className="group border-t border-line">
+        <summary className="flex min-h-tap cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-label text-ink focus-ring [&::-webkit-details-marker]:hidden">
+          How we worked this out
+          <CaretDown
+            size={18}
+            className="shrink-0 transition-transform duration-base ease-out group-open:rotate-180"
+            aria-hidden
+          />
+        </summary>
+        <div className="space-y-4 px-4 pb-4">
+          <div>
+            <p className="text-tiny text-ink2">Our rules, not the AI:</p>
+            <table className="num mt-1.5 w-full text-small">
+              <tbody>
+                <tr>
+                  <td className="py-1 pr-3 text-ink2">
+                    Base for {SEVERITY_META[estimate.severity].label.toLowerCase()} damage on a{' '}
+                    {ASSET_LABEL[estimate.asset_type].toLowerCase()}
+                  </td>
+                  <td className="whitespace-nowrap py-1 text-right text-ink">
+                    {estimate.base_min_days}–{days(estimate.base_max_days)}
+                  </td>
+                </tr>
+                {estimate.factors.map((f) => (
+                  <tr key={f.name} className="border-t border-line">
+                    <td className="py-1 pr-3 text-ink2">{f.why}</td>
+                    <td className="whitespace-nowrap py-1 text-right text-ink">× {f.multiplier.toFixed(2)}</td>
+                  </tr>
+                ))}
+                <tr className="border-t-1.5 border-ink">
+                  <td className="py-1 pr-3 font-semibold text-ink">Window (estimate)</td>
+                  <td className="whitespace-nowrap py-1 text-right font-semibold text-ink">
+                    {estimate.window_min_days}–{days(estimate.window_max_days)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {estimate.reasons.length > 0 && (
+            <div>
+              <p className="text-tiny text-ink2">The rules that fired:</p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-small text-ink2">
+                {estimate.reasons.map((r, i) => (
+                  <li key={`${i}-${r.slice(0, 16)}`}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {grader && grader.reasons.length > 0 && (
+            <div>
+              <p className="text-tiny text-ink2">What the grader saw:</p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-small text-ink2">
+                {grader.reasons.map((r, i) => (
+                  <li key={`${i}-${r.slice(0, 16)}`}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
-      )}
+      </details>
+    </div>
+  )
+}
+
+function Countdown({ label, ms, danger }: { label: string; ms: number; danger?: boolean }) {
+  const over = ms <= 0
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="flex items-center gap-1.5 text-ink2">
+        <ClockCountdown size={16} className="shrink-0 self-center" aria-hidden />
+        {label}
+      </dt>
+      <dd className={cn('num text-right font-semibold', over && danger ? 'text-danger' : 'text-ink')}>
+        {over ? (danger ? `Overdue by ${formatSimDuration(-ms)}` : 'Due now') : `in ${formatSimDuration(ms)}`}
+      </dd>
     </div>
   )
 }

@@ -107,6 +107,8 @@ export function LinkButton({
   full = true,
   icon,
   className,
+  replace,
+  onClick,
 }: {
   to: string
   children: ReactNode
@@ -115,9 +117,16 @@ export function LinkButton({
   full?: boolean
   icon?: ReactNode
   className?: string
+  replace?: boolean
+  onClick?: () => void
 }) {
   return (
-    <Link to={to} className={cn(BUTTON_BASE, BUTTON_SIZE[size], BUTTON_LOOK[variant], full && 'w-full', className)}>
+    <Link
+      to={to}
+      replace={replace}
+      onClick={onClick}
+      className={cn(BUTTON_BASE, BUTTON_SIZE[size], BUTTON_LOOK[variant], full && 'w-full', className)}
+    >
       {icon}
       {children}
     </Link>
@@ -193,7 +202,7 @@ export function IconButton({
 /* ----------------------------------------------------------------- fields */
 
 const FIELD_BOX =
-  'w-full rounded-input border-1.5 bg-surface px-4 text-body text-ink placeholder:text-muted transition-[border-color,box-shadow] duration-fast ease-out focus:outline-none'
+  'w-full rounded-input border-1.5 bg-surface px-4 text-body text-ink placeholder:text-muted transition duration-fast ease-out focus:outline-none'
 
 function fieldState(show: boolean) {
   return show
@@ -415,8 +424,9 @@ export function Skeleton({ className }: { className?: string }) {
     <div
       aria-hidden
       className={cn(
-        'relative overflow-hidden rounded-input bg-fill',
-        'after:absolute after:inset-0 after:animate-shimmer after:bg-[length:200%_100%] after:bg-[linear-gradient(90deg,transparent,rgb(var(--surface)/.7),transparent)]',
+        'relative overflow-hidden bg-fill shimmer-sweep',
+        // a radius passed in wins (Tailwind orders the token radii after rounded-full)
+        !/\brounded-/.test(className ?? '') && 'rounded-input',
         className,
       )}
     />

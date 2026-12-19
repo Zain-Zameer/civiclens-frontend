@@ -31,7 +31,7 @@ function Splash() {
         <Wordmark className="scale-125" />
       </motion.div>
       <div className="h-1 w-24 overflow-hidden rounded-full bg-line" aria-hidden>
-        <div className="h-full w-full animate-shimmer bg-[length:200%_100%] bg-[linear-gradient(90deg,transparent,rgb(var(--primary)),transparent)] motion-reduce:bg-primary" />
+        <div className="loader-bar size-full" />
       </div>
       <span className="sr-only">Loading CivicLens…</span>
     </div>

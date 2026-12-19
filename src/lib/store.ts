@@ -24,9 +24,9 @@ function resolve(mode: ThemeMode): Resolved {
 function applyTheme(mode: ThemeMode) {
   const resolved = resolve(mode)
   document.documentElement.classList.toggle('dark', resolved === 'dark')
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', resolved === 'dark' ? '#1C1B19' : '#F7F5F0')
+  // the browser bar matches the page: read the --bg token instead of repeating it
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+  if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', `rgb(${bg})`)
   return resolved
 }
 

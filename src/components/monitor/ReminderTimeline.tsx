@@ -1,141 +1,121 @@
 /**
- * The reminder schedule, drawn like the complaint timeline the app already has
- * (see components/Timeline.tsx) so the two screens feel like one app.
+ * The reminder schedule, drawn like the complaint timeline (components/
+ * Timeline.tsx) so the two screens feel like one app.
  *
  * One row per alert, in the order they come due on the simulated clock. The
- * dot carries the state and the words repeat it, because a dot alone is no use
+ * dot carries the state AND the words repeat it, because a dot alone is no use
  * to anyone reading this at the back of a classroom:
  *
- *   sent      filled civic green with a tick
- *   pending   hollow, waiting for its sim date
- *   overdue   danger red — due on the sim clock, still not sent
- *   cancelled muted and struck through — the repair was verified first
+ *   sent       filled civic green with a tick        "Sent"
+ *   pending    hollow, waiting for its sim date      "Waiting"
+ *   due        danger red, due but not sent yet      "Due now, sending shortly"
+ *   cancelled  struck through                        "Cancelled: the repair was verified"
  *
- * Road-marking yellow appears exactly once, on the "now" line, and nowhere
- * else. That is the house rule for yellow.
+ * Road-marking yellow appears once, on the "now" line.
  */
 
 import { BellRinging, Check } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
 
 import { EmptyState } from '../bits'
 import { ALERT_META, simStamp, type MonitorAlert } from '../../lib/monitoring'
-import { cn, ease } from '../../lib/ui'
+import { cn } from '../../lib/ui'
 
-type RowState = 'sent' | 'pending' | 'overdue' | 'cancelled'
+type RowState = 'sent' | 'pending' | 'due' | 'cancelled'
 
 function stateOf(alert: MonitorAlert, simNow: Date | null): RowState {
   if (alert.cancelled_at) return 'cancelled'
   if (alert.sent_at) return 'sent'
-  if (simNow && new Date(alert.due_at).getTime() <= simNow.getTime()) return 'overdue'
+  if (simNow && new Date(alert.due_at).getTime() <= simNow.getTime()) return 'due'
   return 'pending'
 }
 
 const STATE_WORD: Record<RowState, string> = {
   sent: 'Sent',
   pending: 'Waiting',
-  overdue: 'Due now, not sent yet',
-  cancelled: 'Cancelled — the repair was verified',
+  due: 'Due now, sending shortly',
+  cancelled: 'Cancelled: the repair was verified',
 }
 
 export function ReminderTimeline({
   alerts,
   simNow,
+  headingLevel = 'h3',
 }: {
   alerts: MonitorAlert[]
   simNow: Date | null
+  headingLevel?: 'h2' | 'h3'
 }) {
   if (alerts.length === 0) {
     return (
       <EmptyState
+        as={headingLevel}
         icon={<BellRinging size={30} aria-hidden />}
         title="No reminders scheduled"
-        body="When damage is graded, the first alert and the two reminders after it are scheduled here."
+        body="When damage is graded, the first alert and the reminders after it are planned here."
       />
     )
   }
 
   const rows = [...alerts].sort((a, b) => +new Date(a.due_at) - +new Date(b.due_at))
 
-  // Where the "now" line goes: before the first reminder still in the future.
-  const nowIndex = simNow
-    ? rows.findIndex((a) => new Date(a.due_at).getTime() > simNow.getTime())
-    : -1
+  // Where the "now" line goes: before the first alert still in the future.
+  const nowIndex = simNow ? rows.findIndex((a) => new Date(a.due_at).getTime() > simNow.getTime()) : -1
 
   return (
     <ol>
       {rows.map((alert, i) => {
         const state = stateOf(alert, simNow)
-        const meta = ALERT_META[alert.kind]
-        const last = i === rows.length - 1
-        const showNowBefore = i === nowIndex
+        const last = i === rows.length - 1 && nowIndex !== -1
 
         return (
           <li key={alert.id}>
-            {/* the only yellow on this screen: where the sim clock stands */}
-            {showNowBefore && simNow && <NowLine simNow={simNow} />}
+            {i === nowIndex && simNow && <NowLine simNow={simNow} />}
 
-            <div className="relative flex gap-3.5 pb-5">
+            <div className="relative flex gap-3 pb-5">
               {!last && (
-                <span className="absolute left-[11px] top-7 h-[calc(100%-1.25rem)] w-[2px] bg-line">
-                  <motion.span
-                    initial={{ scaleY: 0 }}
-                    animate={{ scaleY: state === 'sent' ? 1 : 0 }}
-                    transition={{ delay: 0.08 + i * 0.06, duration: 0.3, ease }}
-                    className="block h-full w-full origin-top bg-primary"
-                  />
-                </span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    'absolute bottom-0 left-3 top-7 -ml-px w-0.5 transition-colors duration-base ease-out',
+                    state === 'sent' ? 'bg-primary' : 'bg-line',
+                  )}
+                />
               )}
 
-              <motion.span
-                initial={{ scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.04 + i * 0.05, duration: 0.24, ease }}
+              <span
+                aria-hidden
                 className={cn(
-                  'relative z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2',
-                  state === 'sent' && 'border-primary bg-primary text-white',
-                  state === 'pending' && 'border-line bg-surface',
-                  state === 'overdue' && 'border-danger bg-danger text-white animate-pulsedot',
+                  'relative z-raised mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors duration-base ease-out',
+                  state === 'sent' && 'border-primary bg-primary text-on-primary',
+                  state === 'pending' && 'border-line2 bg-surface',
+                  state === 'due' && 'border-danger bg-danger text-on-danger',
                   state === 'cancelled' && 'border-line2 bg-fill',
                 )}
-                aria-hidden
               >
                 {state === 'sent' && <Check size={13} weight="bold" />}
-                {state === 'overdue' && <span className="h-2 w-2 rounded-full bg-white" />}
-              </motion.span>
+                {state === 'due' && <span className="size-2 rounded-full bg-on-danger" />}
+              </span>
 
               <div className="min-w-0 flex-1">
                 <p
                   className={cn(
-                    'text-body font-semibold',
-                    state === 'cancelled' ? 'text-muted line-through' : 'text-ink',
+                    'text-label',
+                    state === 'cancelled' ? 'text-ink2 line-through' : 'text-ink',
                   )}
                 >
-                  {meta.label}
+                  {ALERT_META[alert.kind].label}
                 </p>
-                <p
-                  className={cn(
-                    'num mt-0.5 text-small',
-                    state === 'overdue' ? 'text-danger' : 'text-ink2',
-                  )}
-                >
+                <p className={cn('num mt-0.5 text-small', state === 'due' ? 'text-danger' : 'text-ink2')}>
                   {simStamp(alert.due_at)}
                 </p>
-                <p
-                  className={cn(
-                    'mt-0.5 text-tiny',
-                    state === 'cancelled' ? 'text-muted' : 'text-ink2',
-                  )}
-                >
-                  {STATE_WORD[state]}
-                </p>
+                <p className="mt-0.5 text-tiny text-ink2">{STATE_WORD[state]}</p>
               </div>
             </div>
           </li>
         )
       })}
 
-      {/* every reminder is already behind us, so "now" belongs at the end */}
+      {/* every alert is already behind us, so "now" belongs at the end */}
       {simNow && nowIndex === -1 && (
         <li>
           <NowLine simNow={simNow} />
@@ -147,18 +127,16 @@ export function ReminderTimeline({
 
 function NowLine({ simNow }: { simNow: Date }) {
   return (
-    <div className="relative mb-5 flex items-center gap-3.5">
+    <div className="relative mb-5 flex items-center gap-3">
       <span
-        className="relative z-10 h-6 w-6 shrink-0 rounded-full border-2 border-yellow bg-surface"
         aria-hidden
+        className="relative z-raised grid size-6 shrink-0 place-items-center rounded-full border-2 border-ink bg-surface"
       >
-        <span className="absolute inset-[5px] rounded-full bg-yellow" />
+        <span className="size-2.5 rounded-full bg-yellow" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="num text-tiny font-semibold text-ink2">
-          Now — {simStamp(simNow.toISOString())}
-        </p>
-        <div className="mt-1 border-t-2 border-dashed border-yellow" />
+        <p className="num text-tiny font-semibold text-ink">Now: {simStamp(simNow.toISOString())}</p>
+        <div aria-hidden className="mt-1 border-t-2 border-dashed border-yellow" />
       </div>
     </div>
   )

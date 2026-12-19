@@ -1,15 +1,34 @@
-import { Check, PencilSimple, SignOut, TextAa } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { CheckCircle, ClipboardText, Monitor, Moon, PencilSimple, SignOut, Sun, WarningCircle } from '@phosphor-icons/react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { Button, Field, SectionTitle, Skeleton, TextLink } from '../../components/bits'
+import {
+  Button,
+  ErrorState,
+  Field,
+  IconButton,
+  LoadingGroup,
+  SectionTitle,
+  SegmentedControl,
+  Skeleton,
+  StatCard,
+  Switch,
+  TextLink,
+} from '../../components/bits'
+import { StatusNotifier } from '../../components/citizen/StatusNotifier'
 import { PullToRefresh } from '../../components/PullToRefresh'
-import { AppBar } from '../../components/shell'
+import { AppBar, Screen } from '../../components/shell'
 import { useMyReports } from '../../lib/queries'
 import { useAuth, useTheme, type ThemeMode } from '../../lib/store'
 import { supabase } from '../../lib/supabase'
-import { cn, haptic } from '../../lib/ui'
+import { haptic } from '../../lib/ui'
+
+const THEMES: { value: ThemeMode; label: string; icon: ReactNode }[] = [
+  { value: 'system', label: 'System', icon: <Monitor size={16} aria-hidden /> },
+  { value: 'light', label: 'Light', icon: <Sun size={16} aria-hidden /> },
+  { value: 'dark', label: 'Dark', icon: <Moon size={16} aria-hidden /> },
+]
 
 export function Profile() {
   const navigate = useNavigate()
@@ -18,7 +37,10 @@ export function Profile() {
   const reports = useMyReports(user?.id)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(fullName)
+  const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState(false)
 
   const unique = new Map((reports.data ?? []).map((r) => [r.complaint_id, r.complaint]))
   const total = unique.size
@@ -31,186 +53,186 @@ export function Profile() {
       .map((p) => p[0]?.toUpperCase())
       .join('') || 'C'
 
+  const nameError = draft.trim().length < 2 ? 'Please use at least two characters.' : undefined
+
   const saveName = async () => {
+    setTried(true)
     const name = draft.trim()
-    if (!user || name.length < 2) {
-      toast.error('Please use at least two characters.')
-      return
-    }
+    if (!user || nameError || saving) return
     setSaving(true)
+    setSaveError(null)
     const { error } = await supabase.from('profiles').update({ full_name: name }).eq('id', user.id)
-    setSaving(false)
     if (error) {
-      toast.error('We could not save your name right now.')
+      setSaving(false)
+      setSaveError("Couldn't save your name. Check your connection and try again.")
       return
     }
     await supabase.auth.updateUser({ data: { full_name: name } })
     await loadProfile(user)
+    setSaving(false)
     setEditing(false)
+    setTried(false)
     haptic(10)
     toast.success('Name saved')
   }
 
   return (
-    <>
+    <Screen scroll={false}>
+      <StatusNotifier />
       <AppBar title="Profile" large />
 
       <PullToRefresh onRefresh={() => reports.refetch()}>
-        <div className="px-screen pb-8">
+        <div className="space-y-8 px-screen pb-8 pt-1">
           {/* who you are */}
-          <section className="card p-5">
+          <section aria-label="Your account" className="card p-4">
             <div className="flex items-center gap-4">
-              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-tint text-[1.25rem] font-semibold text-primary">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  initials
-                )}
+              <span
+                className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-tint text-section text-primary"
+                aria-hidden
+              >
+                {avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : initials}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-section text-ink">{fullName}</p>
+                <p className="break-words text-section text-ink">{fullName}</p>
                 <p className="truncate text-small text-ink2">{user?.email}</p>
               </div>
               {!editing && (
-                <button
+                <IconButton
+                  label="Change your name"
                   onClick={() => {
                     setDraft(fullName)
+                    setSaveError(null)
                     setEditing(true)
                   }}
-                  aria-label="Change your name"
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink2 press focus-ring hover:bg-fill"
                 >
                   <PencilSimple size={20} aria-hidden />
-                </button>
+                </IconButton>
               )}
             </div>
 
             {editing && (
-              <div className="mt-4">
+              <form
+                className="mt-4 space-y-3 border-t border-line pt-4"
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void saveName()
+                }}
+              >
                 <Field
                   label="Your name"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
+                  autoComplete="name"
                   autoFocus
+                  error={nameError}
+                  showErrors={tried}
                 />
-                <div className="mt-1 flex gap-3">
-                  <Button loading={saving} onClick={saveName}>
-                    <Check size={20} weight="bold" aria-hidden /> Save
-                  </Button>
-                  <Button variant="secondary" onClick={() => setEditing(false)}>
+                {saveError && (
+                  <p role="alert" className="flex items-start gap-2 text-small text-danger">
+                    <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
+                    {saveError}
+                  </p>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <Button variant="secondary" size="sm" onClick={() => setEditing(false)}>
                     Cancel
                   </Button>
+                  <Button type="submit" size="sm" loading={saving}>
+                    Save
+                  </Button>
                 </div>
-              </div>
+              </form>
             )}
           </section>
 
           {/* what you have done */}
-          <section className="mt-8">
-            <SectionTitle>What you have reported</SectionTitle>
+          <section aria-labelledby="done-h">
+            <SectionTitle
+              id="done-h"
+              right={total > 0 ? <TextLink to="/app/reports">See all</TextLink> : undefined}
+            >
+              Your reports
+            </SectionTitle>
             {reports.isLoading ? (
-              <Skeleton className="h-24 w-full rounded-card" />
+              <LoadingGroup label="Loading your numbers" className="grid grid-cols-2 gap-3">
+                <Skeleton className="h-24 rounded-card" />
+                <Skeleton className="h-24 rounded-card" />
+              </LoadingGroup>
+            ) : reports.isError ? (
+              <ErrorState
+                compact
+                title="Couldn't load your numbers"
+                body="Check your connection and try again."
+                onRetry={() => void reports.refetch()}
+                retrying={reports.isFetching}
+              />
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                <div className="card p-4">
-                  <p className="num text-stat text-ink">{total}</p>
-                  <p className="mt-1 text-small text-ink2">Problems reported</p>
-                </div>
-                <div className="card p-4">
-                  <p className="num text-stat text-primary">{fixed}</p>
-                  <p className="mt-1 text-small text-ink2">Fixed so far</p>
-                </div>
+                <StatCard
+                  label="Reports sent"
+                  value={total}
+                  icon={<ClipboardText size={22} className="text-ink2" aria-hidden />}
+                />
+                <StatCard
+                  label="Fixed so far"
+                  value={fixed}
+                  icon={<CheckCircle size={22} className="text-primary" aria-hidden />}
+                />
               </div>
-            )}
-            {total > 0 && (
-              <p className="mt-3 text-small text-ink2">
-                <TextLink onClick={() => navigate('/app/reports')}>See all your reports</TextLink>
-              </p>
             )}
           </section>
 
           {/* appearance */}
-          <section className="mt-8">
-            <SectionTitle>Appearance</SectionTitle>
-            <div className="card p-4">
-              <p className="text-label text-ink">Theme</p>
-              <div
-                role="radiogroup"
-                aria-label="Theme"
-                className="mt-2.5 grid grid-cols-3 gap-2 rounded-input bg-fill p-1"
-              >
-                {(
-                  [
-                    ['system', 'System'],
-                    ['light', 'Light'],
-                    ['dark', 'Dark'],
-                  ] as [ThemeMode, string][]
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    role="radio"
-                    aria-checked={mode === value}
-                    onClick={() => {
-                      haptic(8)
-                      setMode(value)
-                    }}
-                    className={cn(
-                      'min-h-[44px] rounded-[9px] text-small font-semibold press focus-ring',
-                      mode === value ? 'bg-surface text-ink shadow-card dark:bg-line2' : 'text-ink2',
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-fill text-ink2">
-                  <TextAa size={20} aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-body font-semibold text-ink">Larger text</span>
-                  <span className="block text-small text-ink2">Makes everything 15% bigger</span>
-                </span>
-                <button
-                  role="switch"
-                  aria-checked={textSize === 'large'}
-                  aria-label="Larger text"
-                  onClick={() => {
+          <section aria-labelledby="look-h">
+            <SectionTitle id="look-h">Appearance</SectionTitle>
+            <div className="card space-y-4 p-4">
+              <div>
+                <p className="mb-2 text-label text-ink" aria-hidden>
+                  Theme
+                </p>
+                <SegmentedControl
+                  label="Theme"
+                  value={mode}
+                  options={THEMES}
+                  onChange={(v) => {
                     haptic(8)
-                    setTextSize(textSize === 'large' ? 'normal' : 'large')
+                    setMode(v)
                   }}
-                  className={cn(
-                    'relative h-8 w-[52px] shrink-0 rounded-full border transition-colors duration-200 press focus-ring',
-                    textSize === 'large' ? 'border-primary bg-primary' : 'border-line2 bg-fill',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'absolute top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-white shadow-card transition-all duration-200 ease-out',
-                      textSize === 'large' ? 'left-[23px]' : 'left-[3px]',
-                    )}
-                  />
-                </button>
+                />
+              </div>
+              <div className="border-t border-line pt-3">
+                <Switch
+                  label="Larger text"
+                  description="Makes everything 15% bigger"
+                  checked={textSize === 'large'}
+                  onChange={(on) => {
+                    haptic(8)
+                    setTextSize(on ? 'large' : 'normal')
+                  }}
+                />
               </div>
             </div>
           </section>
 
-          <Button
-            className="mt-8"
-            variant="secondary"
-            onClick={async () => {
-              haptic(10)
-              await signOut()
-              navigate('/login', { replace: true })
-            }}
-          >
-            <SignOut size={20} aria-hidden /> Log out
-          </Button>
-
-          <p className="mt-6 text-center text-small text-ink2">CivicLens · built for your city</p>
+          <div>
+            <Button
+              variant="secondary"
+              loading={leaving}
+              icon={<SignOut size={20} aria-hidden />}
+              onClick={async () => {
+                haptic(10)
+                setLeaving(true)
+                await signOut()
+                navigate('/login', { replace: true })
+              }}
+            >
+              Log out
+            </Button>
+            <p className="mt-6 text-center text-small text-ink2">CivicLens · built for your city</p>
+          </div>
         </div>
       </PullToRefresh>
-    </>
+    </Screen>
   )
 }

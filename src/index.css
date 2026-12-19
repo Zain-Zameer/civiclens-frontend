@@ -222,7 +222,7 @@ html body [data-sonner-toaster] [data-sonner-toast] [data-button] {
   color: rgb(var(--on-primary));
   border-radius: 8px;
   font-weight: 600;
-  min-height: 32px;
+  min-height: var(--tap);
   padding: 0 12px;
 }
 
@@ -236,3 +236,42 @@ html body [data-sonner-toaster] [data-sonner-toast] [data-button] {
     scroll-behavior: auto !important;
   }
 }
+
+/* loading shimmer: a soft highlight sliding over skeletons (CSS, so the
+   reduced-motion rule above stops it) */
+@layer utilities {
+  .shimmer-sweep::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(90deg, transparent, rgb(var(--surface) / 0.7), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+  .loader-bar {
+    background-image: linear-gradient(90deg, transparent, rgb(var(--primary)), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: -150% 0; }
+    100% { background-position: 250% 0; }
+  }
+}
+
+/* sticky rows that must stop below the notch in standalone PWA mode */
+@layer utilities {
+  .sticky-notch {
+    top: env(safe-area-inset-top);
+  }
+  .notch-cover {
+    height: env(safe-area-inset-top);
+  }
+}
+
+/* map pin sizes (Leaflet anchors use the same numbers in MapView.tsx) */
+.map-pin--s26 { width: 26px; height: 26px; }
+.map-pin--s30 { width: 30px; height: 30px; }
+.map-pin--s36 { width: 36px; height: 36px; }
+.map-pin--s40 { width: 40px; height: 40px; }
+.map-pin--s44 { width: 44px; height: 44px; }
